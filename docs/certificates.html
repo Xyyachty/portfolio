@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xyxy's Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #030303; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .noise-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      opacity: 0.03;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px 256px;
+    }
+
+    .reveal-text {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+    }
+
+    .reveal-text > span {
+      display: inline-block;
+      transform: translateY(100%);
+      transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-text.revealed > span {
+      transform: translateY(0);
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .profile-ring {
+      background: conic-gradient(from 0deg, #ffffff, #3f3f46, #ffffff, #3f3f46, #ffffff);
+    }
+
+    .profile-glow {
+      box-shadow: 0 0 40px rgba(255,255,255,0.06), 0 0 80px rgba(255,255,255,0.03);
+    }
+
+    .project-card .card-image {
+      transition: transform 700ms ease-out;
+    }
+
+    .project-card:hover .card-image {
+      transform: scale(1.05);
+    }
+
+    .project-card .card-overlay {
+      transition: opacity 500ms;
+      pointer-events: none;
+    }
+
+    .project-card:hover .card-overlay {
+      opacity: 0.4 !important;
+    }
+
+
+
+    .nav-link {
+      position: relative;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: #ffffff;
+      transition: width 300ms ease;
+    }
+
+    .nav-link:hover::after,
+    .nav-link.active::after {
+      width: 100%;
+    }
+
+    .skill-bar {
+      width: 0%;
+      transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .skill-bar.animated {
+      width: var(--target-width);
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
+      50% { transform: none; animation-timing-function: cubic-bezier(0,0,0.2,1); }
+    }
+
+    .animate-bounce-custom {
+      animation: bounce 1s infinite;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #ffffff !important;
+    }
+
+    .mobile-menu {
+      transform: translateX(100%);
+      transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .mobile-menu.open {
+      transform: translateX(0);
+    }
+
+    .card-skills {
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .contact-item {
+      transition: all 300ms ease;
+    }
+
+    .contact-item:hover {
+      transform: translateX(6px);
+    }
+
+    /* Shared decorative styles (used by home and projects pages) */
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 72px 72px;
+      -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+    }
+    .hero-orb { position: absolute; border-radius: 9999px; filter: blur(90px); will-change: transform; }
+    .hero-gradient-text {
+      background: linear-gradient(180deg, #ffffff 35%, #71717a 130%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    @keyframes hero-drift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(3rem, 2rem) scale(1.1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-orb { animation: none !important; }
+    }
+  </style>
+  <style>
+  /* Tabs */
+  .year-tab { color: #a1a1aa; transition: color 200ms ease, background-color 200ms ease; white-space: nowrap; }
+  .year-tab:not(.is-active):hover { color: #fff; background-color: rgba(39,39,42,0.6); }
+  .year-tab.is-active { color: #000; background-color: #fff; }
+  .cat-tab {
+    border: 1px solid rgba(39,39,42,0.9); color: #a1a1aa; white-space: nowrap;
+    transition: color 200ms ease, border-color 200ms ease, background-color 200ms ease;
+  }
+  .cat-tab:not(.is-active):hover { color: #fff; border-color: #52525b; }
+  .cat-tab.is-active { color: #fff; border-color: #fff; background-color: rgba(255,255,255,0.06); }
+  .tab-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
+    font-size: 10px; border: 1px solid currentColor; opacity: 0.6;
+  }
+  .panel-in { animation: panel-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  /* Cards */
+  .project-tile {
+    position: relative;
+    display: flex; flex-direction: column; height: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(39,39,42,0.9);
+    background: rgba(24,24,27,0.35);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1), border-color 300ms ease,
+                background-color 300ms ease, box-shadow 400ms ease;
+  }
+  .project-tile[role="button"] { cursor: pointer; }
+  .project-tile:hover {
+    transform: translateY(-6px);
+    border-color: rgba(161,161,170,0.45);
+    background-color: rgba(24,24,27,0.6);
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.9), 0 0 50px -20px rgba(255,255,255,0.08);
+  }
+  .project-tile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .project-img { transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .project-tile:hover .project-img { transform: scale(1.06); }
+  .project-inset {
+    filter: drop-shadow(0 18px 30px rgba(0,0,0,0.6));
+    transform: translateY(6%);
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .project-tile:hover .project-inset { transform: translateY(0) rotate(-2deg); }
+  .project-cta { opacity: 0; background: rgba(3,3,3,0.35); transition: opacity 300ms ease; }
+  .project-cta > span { transform: translateY(10px); transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .project-tile:hover .project-cta { opacity: 1; }
+  .project-tile:hover .project-cta > span { transform: none; }
+  .project-badge {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #e4e4e7;
+    background: rgba(3,3,3,0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .project-badge-award { color: #fbbf24; border-color: rgba(251,191,36,0.4); }
+  .project-arrow {
+    border: 1px solid rgba(39,39,42,0.9); color: #71717a;
+    transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1), color 300ms ease, background-color 300ms ease, border-color 300ms ease;
+  }
+  .project-tile:hover .project-arrow { transform: rotate(45deg); color: #030303; background-color: #fff; border-color: #fff; }
+  .tech-chip {
+    padding: 0.3rem 0.65rem;
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #a1a1aa;
+    border: 1px solid rgba(63,63,70,0.7);
+    background: rgba(9,9,11,0.5);
+  }
+
+  /* Windows */
+  .pm-backdrop { opacity: 0; transition: opacity 250ms ease; }
+  .pm-panel { opacity: 0; transform: translateY(24px) scale(0.98); transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1), transform 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .is-open .pm-backdrop { opacity: 1; }
+  .is-open .pm-panel { opacity: 1; transform: none; }
+  .pm-close {
+    width: 2.5rem; height: 2.5rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #d4d4d8;
+    background: rgba(3,3,3,0.6);
+    border: 1px solid rgba(255,255,255,0.15);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  .pm-close:hover { color: #000; background: #fff; }
+  .pm-thumb { border: 1px solid rgba(39,39,42,0.9); opacity: 0.55; transition: opacity 200ms ease, border-color 200ms ease; }
+  .pm-thumb:hover { opacity: 0.9; }
+  .pm-thumb.is-active { opacity: 1; border-color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel-in { animation: none; }
+  }
+</style>
+<style>
+  .certs-orb-1 {
+    width: 40rem; height: 40rem; top: -12rem; left: -14rem;
+    background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
+    animation: hero-drift 24s ease-in-out infinite;
+  }
+  .certs-orb-2 {
+    width: 34rem; height: 34rem; top: 50%; right: -16rem;
+    background: radial-gradient(circle, rgba(161,161,170,0.10), transparent 70%);
+    animation: hero-drift 28s ease-in-out infinite reverse;
+  }
+
+  /* Recognition cards get a faint gold accent on hover. */
+  .cert-recognition:hover { border-color: rgba(251,191,36,0.4); box-shadow: 0 30px 60px -30px rgba(0,0,0,0.9), 0 0 50px -24px rgba(251,191,36,0.25); }
+  .cert-recognition:hover .project-arrow { background-color: #fbbf24; border-color: #fbbf24; }
+
+  .stat-card {
+    border: 1px solid rgba(39,39,42,0.9);
+    background: rgba(24,24,27,0.35);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  /* Viewer */
+  .cv-nav {
+    width: 3rem; height: 3rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #e4e4e7;
+    background: rgba(3,3,3,0.6);
+    border: 1px solid rgba(255,255,255,0.15);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: color 200ms ease, background-color 200ms ease, transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .cv-nav:hover { color: #000; background: #fff; }
+  .cv-nav-prev:hover { transform: translateX(-3px); }
+  .cv-nav-next:hover { transform: translateX(3px); }
+  .cv-img { transition: opacity 200ms ease, transform 300ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .cv-img.is-swapping { opacity: 0; transform: scale(0.98); }
+</style>
+</head>
+<body class="font-sans text-white antialiased no-scrollbar">
+
+  <!-- Noise Overlay -->
+  <div class="noise-bg"></div>
+
+  <!-- Navigation -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300">
+    <div class="max-w-screen-xl mx-auto px-6 py-6 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="index.html" class="font-display text-lg font-medium tracking-tight">Xyxy's Portfolio</a>
+
+      <!-- Desktop Nav -->
+      <div class="hidden md:flex items-center gap-8">
+        <a href="index.html" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="home">Home</a>
+        <a href="index.html#about" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="about">About</a>
+        <a href="index.html#skills" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="skills">Skills</a>
+        <a href="projects.html" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="projects">Projects</a>
+        <a href="certificates.html" class="nav-link active text-white text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="certificates">Certificates</a>
+        <a href="index.html#contact" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="contact">Contact</a>
+      </div>
+
+      <!-- Hamburger -->
+      <button id="menuToggle" class="md:hidden w-8 h-8 flex flex-col items-center justify-center gap-1.5">
+        <span id="menuLine1" class="block w-5 h-px bg-white transition-all duration-300"></span>
+        <span id="menuLine2" class="block w-5 h-px bg-white transition-all duration-300"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div id="mobileMenu" class="mobile-menu fixed inset-0 z-30 bg-[#030303]/95 backdrop-blur-sm flex flex-col items-center justify-center gap-8">
+    <a href="index.html" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Home</a>
+    <a href="index.html#about" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">About</a>
+    <a href="index.html#skills" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Skills</a>
+    <a href="projects.html" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Projects</a>
+    <a href="certificates.html" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Certificates</a>
+    <a href="index.html#contact" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Contact</a>
+  </div>
+
+  <!-- Page Content -->
+    <!-- ==================== CERTIFICATES ==================== -->
+  <section id="certificates" class="relative pt-40 md:pt-48 pb-24 md:pb-32 overflow-clip">
+    <!-- Background -->
+    <div class="absolute inset-0 z-0 pointer-events-none">
+      <div class="hero-grid absolute inset-0 opacity-70"></div>
+      <div class="hero-orb certs-orb-1"></div>
+      <div class="hero-orb certs-orb-2"></div>
+    </div>
+
+    <div class="relative z-10 max-w-screen-xl mx-auto px-6">
+      <!-- Header -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-12 md:mb-14">
+        <div>
+          <div class="fade-up flex items-center gap-4 mb-6">
+            <span class="w-10 h-px bg-gradient-to-r from-zinc-500 to-zinc-800"></span>
+            <span class="text-[10px] font-normal tracking-[0.15em] uppercase text-zinc-500">Certificates</span>
+          </div>
+          <h2 class="fade-up font-display text-5xl md:text-7xl lg:text-8xl font-medium leading-[0.95] tracking-tighter">
+            <span class="hero-gradient-text inline-block pb-2">My Certificates</span>
+          </h2>
+        </div>
+        <p class="fade-up border-l-2 border-white/80 pl-6 text-zinc-400 font-light text-base md:text-lg leading-relaxed max-w-md">
+          Certifications and awards I've received throughout my academic journey, recognizing my works.
+        </p>
+      </div>
+
+      <!-- Stats -->
+      <div class="fade-up grid grid-cols-3 gap-3 sm:gap-4 mb-10 md:mb-12">
+                  <div class="stat-card flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 sm:p-5">
+            <span class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 flex items-center justify-center border border-zinc-800 text-zinc-300">
+              <span class="iconify" data-icon="lucide:layers" data-width="20"></span>
+            </span>
+            <div>
+              <span class="block font-display text-2xl sm:text-3xl font-medium tracking-tight leading-none">12</span>
+              <span class="block text-[10px] tracking-[0.15em] uppercase text-zinc-500 mt-1.5">Total</span>
+            </div>
+          </div>
+                  <div class="stat-card flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 sm:p-5">
+            <span class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 flex items-center justify-center border border-zinc-800 text-amber-400">
+              <span class="iconify" data-icon="lucide:award" data-width="20"></span>
+            </span>
+            <div>
+              <span class="block font-display text-2xl sm:text-3xl font-medium tracking-tight leading-none">4</span>
+              <span class="block text-[10px] tracking-[0.15em] uppercase text-zinc-500 mt-1.5">Recognition</span>
+            </div>
+          </div>
+                  <div class="stat-card flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 p-4 sm:p-5">
+            <span class="w-10 h-10 sm:w-12 sm:h-12 flex-shrink-0 flex items-center justify-center border border-zinc-800 text-zinc-300">
+              <span class="iconify" data-icon="lucide:calendar-check" data-width="20"></span>
+            </span>
+            <div>
+              <span class="block font-display text-2xl sm:text-3xl font-medium tracking-tight leading-none">8</span>
+              <span class="block text-[10px] tracking-[0.15em] uppercase text-zinc-500 mt-1.5">Attendance</span>
+            </div>
+          </div>
+              </div>
+
+      <!-- Filter Tabs -->
+      <div class="fade-up mb-10 md:mb-12 overflow-x-auto no-scrollbar">
+        <div class="inline-flex gap-1 p-1 border border-zinc-800 bg-zinc-900/40 backdrop-blur-md" role="tablist" aria-label="Filter certificates">
+                      <button type="button" role="tab" data-cert-filter="all" aria-selected="true" class="year-tab is-active inline-flex items-center gap-2.5 px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              <span class="iconify" data-icon="lucide:layers" data-width="14"></span>
+              All
+              <span class="tab-count">12</span>
+            </button>
+                      <button type="button" role="tab" data-cert-filter="recognition" aria-selected="false" class="year-tab  inline-flex items-center gap-2.5 px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              <span class="iconify" data-icon="lucide:award" data-width="14"></span>
+              Recognition
+              <span class="tab-count">4</span>
+            </button>
+                      <button type="button" role="tab" data-cert-filter="attendance" aria-selected="false" class="year-tab  inline-flex items-center gap-2.5 px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              <span class="iconify" data-icon="lucide:calendar-check" data-width="14"></span>
+              Attendance
+              <span class="tab-count">8</span>
+            </button>
+                  </div>
+      </div>
+
+      <!-- Grid -->
+      <div id="certGrid" class="grid md:grid-cols-2 xl:grid-cols-3 gap-6 md:gap-8">
+                            <article class="fade-up h-full" data-cert-item data-category="recognition">
+            <div class="project-tile group cert-recognition" role="button" tabindex="0" data-cert-open="0" aria-label="View Certificate of Recognition - VIBE Coding Session">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="certifika.jpg" alt="Certificate of Recognition - VIBE Coding Session" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">01</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge project-badge-award">
+                    <span class="iconify" data-icon="lucide:award" data-width="12"></span>
+                    Recognition
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-amber-400/80 mb-2">Certificate of Recognition</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">VIBE Coding Session</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Certificate of recognition for participating in the OpenAI VIBE Coding Session on November 18, 2025.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Certifika</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Nov 2025
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="recognition">
+            <div class="project-tile group cert-recognition" role="button" tabindex="0" data-cert-open="1" aria-label="View Nexy Certificate of Recognition">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Nexy_Certificate.jpg" alt="Nexy Certificate of Recognition" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">02</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge project-badge-award">
+                    <span class="iconify" data-icon="lucide:award" data-width="12"></span>
+                    Recognition
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-amber-400/80 mb-2">Certificate of Recognition</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Nexy&#039;s Resto</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Awarded for the valuable contribution and insightful presentation of the &quot;GUI Output: Restaurant Reservation System&quot; project at the BSIT Assembly &quot;The Public Viewing&quot; on February 22, 2025.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Feb 2025
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="recognition">
+            <div class="project-tile group cert-recognition" role="button" tabindex="0" data-cert-open="2" aria-label="View Best in IoT Innovation Award">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="IOT.jpg" alt="Best in IoT Innovation Award" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">03</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge project-badge-award">
+                    <span class="iconify" data-icon="lucide:award" data-width="12"></span>
+                    Recognition
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-amber-400/80 mb-2">Certificate of Recognition</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Best in IoT Innovation Award</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">In recognition of demonstrating creativity skill, successful integration and innovation in the field of Internet of Things (IoT) during the 2nd Semester of S.Y. 2025-2026 on May 8, 2026.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      May 2026
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="recognition">
+            <div class="project-tile group cert-recognition" role="button" tabindex="0" data-cert-open="3" aria-label="View Certificate of Recognition - Champion, E-Game ML Tournament">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Champion_EGame.jpg" alt="Certificate of Recognition - Champion, E-Game ML Tournament" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">04</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge project-badge-award">
+                    <span class="iconify" data-icon="lucide:award" data-width="12"></span>
+                    Recognition
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-amber-400/80 mb-2">Certificate of Recognition</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Champion — E-Game: ML Tournament</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Champion of the E-Game: ML Tournament during the Information Technology &quot;I.T Days 2024&quot; held at the Covered Court of Southern de Oro Philippines College on March 15, 2024.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Mar 2024
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="4" aria-label="View Certificate of Attendance - Fit to Code">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Certificate1.jpg" alt="Certificate of Attendance - Fit to Code" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">05</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Attendance</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Fit to Code</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Active participation in the IT Assembly Seminar entitled &quot;FIT TO CODE: The Role of Physical Health in IT Productivity and Career Longevity&quot; on February 14, 2026.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Feb 2026
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="5" aria-label="View Certificate of Attendance - Code Your Finances">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Certificate2.jpg" alt="Certificate of Attendance - Code Your Finances" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">06</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Attendance</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Code Your Finances</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Active participation in the IT Assembly Seminar entitled &quot;CODE YOUR FINANCES: Building Financial Health for Future IT Professionals&quot; on February 14, 2026.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Feb 2026
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="6" aria-label="View Certificate of Attendance - VIBE Coding">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Certificate3.jpg" alt="Certificate of Attendance - VIBE Coding" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">07</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Attendance</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">VIBE Coding</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Attending the 4-hour Information Session on &quot;Learning the Basics of VIBE Coding: An Introduction to Visual and Interactive Programming&quot; organized by DICT Region X on November 18, 2025.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">DICT Region X</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Nov 2025
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="7" aria-label="View Certificate of Attendance - Extended Reality">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Certificate4.jpg" alt="Certificate of Attendance - Extended Reality" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">08</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Attendance</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Extended Reality</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Attending the 4-hour Information Session on &quot;Introduction to Extended Reality&quot; organized by DICT Region X on November 18, 2025.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">DICT Region X</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Nov 2025
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="8" aria-label="View Certificate of Attendance - Cybersecurity, Data Privacy, and Digital Responsibility">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Cert_Cybersecurity.jpg" alt="Certificate of Attendance - Cybersecurity, Data Privacy, and Digital Responsibility" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">09</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Attendance</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Cybersecurity &amp; Data Privacy</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Active participation in the IT Assembly Seminar entitled &quot;FUTURE: CYBERSECURITY AWARENESS, DATA PRIVACY, AND DIGITAL RESPONSIBILITY FOR FUTURE IT PROFESSIONALS&quot; at Iñigo Private Resort, Cagayan de Oro City on August 20, 2026.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern de Oro Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Aug 2026
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="9" aria-label="View Certificate of Attendance - Building an IT Career in the Age of Artificial Intelligence">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Cert_AI_Career.jpg" alt="Certificate of Attendance - Building an IT Career in the Age of Artificial Intelligence" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">10</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Attendance</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">IT Career in the Age of AI</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">Active participation in the IT Assembly Seminar entitled &quot;BUILDING AN IT CAREER IN THE AGE OF ARTIFICIAL INTELLIGENCE&quot; at Iñigo Private Resort, Cagayan de Oro City on August 20, 2026.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern de Oro Philippines College</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Aug 2026
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="10" aria-label="View Certificate of Participation - System Testing and Evaluation Seminar-Workshop">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="SEMINAR.jpg" alt="Certificate of Participation - System Testing and Evaluation Seminar-Workshop" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">11</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Participation</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">System Testing &amp; Evaluation</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">For active participation and valuable completion of the &quot;SYSTEM TESTING AND EVALUATION SEMINAR-WORKSHOP&quot; held at the Computer Laboratory 1 of Southern de Oro Philippines College on September 24, 2026.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Southern Philippines College — College of Computer Studies</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      Sep 2026
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+                            <article class="fade-up h-full" data-cert-item data-category="attendance">
+            <div class="project-tile group " role="button" tabindex="0" data-cert-open="11" aria-label="View Certificate - HTML &amp; CSS Training Course">
+              <!-- Image -->
+              <div class="relative overflow-hidden aspect-[4/3] bg-zinc-900">
+                <img src="Cert_HTML_CSS.jpg" alt="Certificate - HTML &amp; CSS Training Course" loading="lazy" class="project-img w-full h-full object-cover">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.6), transparent 50%)"></div>
+                <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+                    <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+                    View Certificate
+                  </span>
+                </div>
+                <div class="absolute top-4 left-4 pointer-events-none">
+                  <span class="project-badge">12</span>
+                </div>
+                <div class="absolute top-4 right-4 pointer-events-none">
+                  <span class="project-badge ">
+                    <span class="iconify" data-icon="lucide:calendar-check" data-width="12"></span>
+                    Attendance
+                  </span>
+                </div>
+              </div>
+
+              <!-- Body -->
+              <div class="flex flex-col flex-1 p-6 md:p-7">
+                <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Certificate of Completion</span>
+                <div class="flex items-start justify-between gap-4 mb-2">
+                  <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">HTML &amp; CSS Training</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+                    <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+                  </span>
+                </div>
+                <p class="text-sm text-zinc-400 font-light leading-relaxed line-clamp-3">For successfully completing the HTML &amp; CSS Training Course, rendering 4 hours of training and education on the fundamental concepts of HTML and CSS on May 11, 2024.</p>
+
+                <div class="mt-auto pt-6">
+                  <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-5 border-t border-zinc-800/80 text-xs text-zinc-500">
+                    <span class="inline-flex items-center gap-2 min-w-0">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:building-2" data-width="14"></span>
+                      <span class="truncate">Learn@Fligno &amp; Erudithe</span>
+                    </span>
+                    <span class="inline-flex items-center gap-2">
+                      <span class="iconify flex-shrink-0" data-icon="lucide:calendar" data-width="14"></span>
+                      May 2024
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+              </div>
+    </div>
+  </section>
+
+  <!-- ==================== CERTIFICATE VIEWER ==================== -->
+  <div id="certViewer" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="cvTitle">
+    <div class="pm-backdrop absolute inset-0 bg-black/90 backdrop-blur-md"></div>
+    <div class="pm-panel relative z-10 h-full flex flex-col lg:flex-row">
+      <!-- Image stage -->
+      <div id="cvStage" class="relative flex-1 min-h-0 flex items-center justify-center p-4 sm:p-10 lg:p-14" data-viewer-close-area>
+        <img id="cvImg" src="" alt="" class="cv-img max-h-full max-w-full object-contain shadow-2xl">
+        <button type="button" class="cv-nav cv-nav-prev absolute left-3 sm:left-6 top-1/2 -translate-y-1/2" data-viewer-prev aria-label="Previous certificate">
+          <span class="iconify" data-icon="lucide:chevron-left" data-width="22"></span>
+        </button>
+        <button type="button" class="cv-nav cv-nav-next absolute right-3 sm:right-6 top-1/2 -translate-y-1/2" data-viewer-next aria-label="Next certificate">
+          <span class="iconify" data-icon="lucide:chevron-right" data-width="22"></span>
+        </button>
+      </div>
+
+      <!-- Details -->
+      <aside class="w-full lg:w-[24rem] max-h-[42vh] lg:max-h-none overflow-y-auto border-t lg:border-t-0 lg:border-l border-zinc-800 bg-[#09090b]/95 p-6 sm:p-8">
+        <div class="flex items-center justify-between gap-4 mb-8">
+          <span id="cvCounter" class="text-[10px] tracking-[0.15em] uppercase text-zinc-500"></span>
+          <div class="flex items-center gap-2">
+            <a id="cvOpen" href="#" target="_blank" rel="noopener" class="pm-close" title="Open full size in new tab" aria-label="Open full size in new tab">
+              <span class="iconify" data-icon="lucide:external-link" data-width="16"></span>
+            </a>
+            <button type="button" class="pm-close" data-viewer-close aria-label="Close">
+              <span class="iconify" data-icon="lucide:x" data-width="18"></span>
+            </button>
+          </div>
+        </div>
+
+        <span id="cvBadge" class="project-badge mb-4"></span>
+        <h3 id="cvTitle" class="font-display text-2xl md:text-3xl font-medium tracking-tight mb-2"></h3>
+        <span id="cvType" class="block text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-5"></span>
+        <p id="cvDescription" class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed mb-8"></p>
+
+        <dl class="space-y-4 text-sm">
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 flex-shrink-0 flex items-center justify-center border border-zinc-800 text-zinc-400">
+              <span class="iconify" data-icon="lucide:building-2" data-width="16"></span>
+            </span>
+            <div>
+              <dt class="text-[10px] tracking-[0.15em] uppercase text-zinc-500">Issued by</dt>
+              <dd id="cvIssuer" class="text-zinc-200"></dd>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-9 h-9 flex-shrink-0 flex items-center justify-center border border-zinc-800 text-zinc-400">
+              <span class="iconify" data-icon="lucide:calendar" data-width="16"></span>
+            </span>
+            <div>
+              <dt class="text-[10px] tracking-[0.15em] uppercase text-zinc-500">Date</dt>
+              <dd id="cvDate" class="text-zinc-200"></dd>
+            </div>
+          </div>
+        </dl>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-zinc-800/50 py-12">
+    <div class="max-w-screen-xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <span class="font-display text-sm text-zinc-600">© 2024 Xyxy's Portfolio</span>
+      <div class="flex items-center gap-6">
+        <a href="index.html" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Home</a>
+        <a href="index.html#about" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">About</a>
+        <a href="index.html#skills" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Skills</a>
+        <a href="projects.html" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Projects</a>
+        <a href="certificates.html" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Certificates</a>
+        <a href="index.html#contact" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Contact</a>
+      </div>
+      <a href="index.html" class="flex items-center gap-2 text-xs text-zinc-600 hover:text-white transition-colors duration-150 group">
+        Back to top
+        <span class="iconify transition-transform duration-300 group-hover:-translate-y-0.5" data-icon="lucide:arrow-up" data-width="12"></span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // --- Mobile Menu ---
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuLine1 = document.getElementById('menuLine1');
+    const menuLine2 = document.getElementById('menuLine2');
+    let menuOpen = false;
+
+    menuToggle.addEventListener('click', () => {
+      menuOpen = !menuOpen;
+      mobileMenu.classList.toggle('open', menuOpen);
+      if (menuOpen) {
+        menuLine1.style.transform = 'rotate(45deg) translateY(3px)';
+        menuLine2.style.transform = 'rotate(-45deg) translateY(-3px)';
+      } else {
+        menuLine1.style.transform = '';
+        menuLine2.style.transform = '';
+      }
+    });
+
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        menuOpen = false;
+        mobileMenu.classList.remove('open');
+        menuLine1.style.transform = '';
+        menuLine2.style.transform = '';
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuOpen) {
+        menuOpen = false;
+        mobileMenu.classList.remove('open');
+        menuLine1.style.transform = '';
+        menuLine2.style.transform = '';
+      }
+    });
+
+    // --- Navbar scroll effect ---
+    const navbar = document.getElementById('navbar');
+
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 100) {
+        navbar.style.background = 'rgba(3,3,3,0.85)';
+        navbar.style.backdropFilter = 'blur(8px)';
+        navbar.style.borderBottom = '1px solid rgba(63,63,70,0.3)';
+      } else {
+        navbar.style.background = 'transparent';
+        navbar.style.backdropFilter = 'none';
+        navbar.style.borderBottom = 'none';
+      }
+    });
+
+    // --- Active nav link on scroll ---
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    function updateActiveNav() {
+      const scrollY = window.scrollY + 200;
+      let currentSection = 'home';
+
+      sections.forEach(section => {
+        const rect = section.getBoundingClientRect();
+        const top = rect.top + window.scrollY;
+        const height = rect.height;
+        if (scrollY >= top && scrollY < top + height) {
+          currentSection = section.getAttribute('id');
+        }
+      });
+
+      navLinks.forEach(link => {
+        const section = link.getAttribute('data-section');
+        if (section === currentSection) {
+          link.classList.add('active', 'text-white');
+          link.classList.remove('text-zinc-400');
+        } else {
+          link.classList.remove('active', 'text-white');
+          link.classList.add('text-zinc-400');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', updateActiveNav);
+    window.addEventListener('load', updateActiveNav);
+
+    // --- Reveal Text Animation ---
+    function revealTexts() {
+      document.querySelectorAll('.reveal-text').forEach(el => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.85) el.classList.add('revealed');
+      });
+    }
+
+    // --- Fade Up Animation ---
+    function fadeUps() {
+      document.querySelectorAll('.fade-up').forEach(el => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.9) el.classList.add('visible');
+      });
+    }
+
+    // --- Skill Bar Animation ---
+    function animateSkillBars() {
+      document.querySelectorAll('.skill-bar').forEach(bar => {
+        if (bar.getBoundingClientRect().top < window.innerHeight * 0.9) bar.classList.add('animated');
+      });
+    }
+
+    window.addEventListener('scroll', () => { revealTexts(); fadeUps(); animateSkillBars(); });
+    window.addEventListener('load', () => {
+      setTimeout(revealTexts, 200);
+      setTimeout(fadeUps, 400);
+      setTimeout(animateSkillBars, 600);
+    });
+  </script>
+
+  <script>
+  const CERTS = [{"number":"01","src":"certifika.jpg","alt":"Certificate of Recognition - VIBE Coding Session","type":"Certificate of Recognition","category":"recognition","title":"VIBE Coding Session","description":"Certificate of recognition for participating in the OpenAI VIBE Coding Session on November 18, 2025.","issuer":"Certifika","date":"November 18, 2025"},{"number":"02","src":"Nexy_Certificate.jpg","alt":"Nexy Certificate of Recognition","type":"Certificate of Recognition","category":"recognition","title":"Nexy\u0027s Resto","description":"Awarded for the valuable contribution and insightful presentation of the \u0022GUI Output: Restaurant Reservation System\u0022 project at the BSIT Assembly \u0022The Public Viewing\u0022 on February 22, 2025.","issuer":"Southern Philippines College","date":"February 22, 2025"},{"number":"03","src":"IOT.jpg","alt":"Best in IoT Innovation Award","type":"Certificate of Recognition","category":"recognition","title":"Best in IoT Innovation Award","description":"In recognition of demonstrating creativity skill, successful integration and innovation in the field of Internet of Things (IoT) during the 2nd Semester of S.Y. 2025-2026 on May 8, 2026.","issuer":"Southern Philippines College","date":"May 8, 2026"},{"number":"04","src":"Champion_EGame.jpg","alt":"Certificate of Recognition - Champion, E-Game ML Tournament","type":"Certificate of Recognition","category":"recognition","title":"Champion \u2014 E-Game: ML Tournament","description":"Champion of the E-Game: ML Tournament during the Information Technology \u0022I.T Days 2024\u0022 held at the Covered Court of Southern de Oro Philippines College on March 15, 2024.","issuer":"Southern Philippines College","date":"March 15, 2024"},{"number":"05","src":"Certificate1.jpg","alt":"Certificate of Attendance - Fit to Code","type":"Certificate of Attendance","category":"attendance","title":"Fit to Code","description":"Active participation in the IT Assembly Seminar entitled \u0022FIT TO CODE: The Role of Physical Health in IT Productivity and Career Longevity\u0022 on February 14, 2026.","issuer":"Southern Philippines College","date":"February 14, 2026"},{"number":"06","src":"Certificate2.jpg","alt":"Certificate of Attendance - Code Your Finances","type":"Certificate of Attendance","category":"attendance","title":"Code Your Finances","description":"Active participation in the IT Assembly Seminar entitled \u0022CODE YOUR FINANCES: Building Financial Health for Future IT Professionals\u0022 on February 14, 2026.","issuer":"Southern Philippines College","date":"February 14, 2026"},{"number":"07","src":"Certificate3.jpg","alt":"Certificate of Attendance - VIBE Coding","type":"Certificate of Attendance","category":"attendance","title":"VIBE Coding","description":"Attending the 4-hour Information Session on \u0022Learning the Basics of VIBE Coding: An Introduction to Visual and Interactive Programming\u0022 organized by DICT Region X on November 18, 2025.","issuer":"DICT Region X","date":"November 18, 2025"},{"number":"08","src":"Certificate4.jpg","alt":"Certificate of Attendance - Extended Reality","type":"Certificate of Attendance","category":"attendance","title":"Extended Reality","description":"Attending the 4-hour Information Session on \u0022Introduction to Extended Reality\u0022 organized by DICT Region X on November 18, 2025.","issuer":"DICT Region X","date":"November 18, 2025"},{"number":"09","src":"Cert_Cybersecurity.jpg","alt":"Certificate of Attendance - Cybersecurity, Data Privacy, and Digital Responsibility","type":"Certificate of Attendance","category":"attendance","title":"Cybersecurity \u0026 Data Privacy","description":"Active participation in the IT Assembly Seminar entitled \u0022FUTURE: CYBERSECURITY AWARENESS, DATA PRIVACY, AND DIGITAL RESPONSIBILITY FOR FUTURE IT PROFESSIONALS\u0022 at I\u00f1igo Private Resort, Cagayan de Oro City on August 20, 2026.","issuer":"Southern de Oro Philippines College","date":"August 20, 2026"},{"number":"10","src":"Cert_AI_Career.jpg","alt":"Certificate of Attendance - Building an IT Career in the Age of Artificial Intelligence","type":"Certificate of Attendance","category":"attendance","title":"IT Career in the Age of AI","description":"Active participation in the IT Assembly Seminar entitled \u0022BUILDING AN IT CAREER IN THE AGE OF ARTIFICIAL INTELLIGENCE\u0022 at I\u00f1igo Private Resort, Cagayan de Oro City on August 20, 2026.","issuer":"Southern de Oro Philippines College","date":"August 20, 2026"},{"number":"11","src":"SEMINAR.jpg","alt":"Certificate of Participation - System Testing and Evaluation Seminar-Workshop","type":"Certificate of Participation","category":"attendance","title":"System Testing \u0026 Evaluation","description":"For active participation and valuable completion of the \u0022SYSTEM TESTING AND EVALUATION SEMINAR-WORKSHOP\u0022 held at the Computer Laboratory 1 of Southern de Oro Philippines College on September 24, 2026.","issuer":"Southern Philippines College \u2014 College of Computer Studies","date":"September 24, 2026"},{"number":"12","src":"Cert_HTML_CSS.jpg","alt":"Certificate - HTML \u0026 CSS Training Course","type":"Certificate of Completion","category":"attendance","title":"HTML \u0026 CSS Training","description":"For successfully completing the HTML \u0026 CSS Training Course, rendering 4 hours of training and education on the fundamental concepts of HTML and CSS on May 11, 2024.","issuer":"Learn@Fligno \u0026 Erudithe","date":"May 11, 2024"}];
+
+  // ---------- Filter tabs ----------
+  const grid = document.getElementById('certGrid');
+  const items = [...document.querySelectorAll('[data-cert-item]')];
+  const tabs = [...document.querySelectorAll('[data-cert-filter]')];
+
+  function applyFilter(filter, updateHash = true) {
+    if (!tabs.some((t) => t.dataset.certFilter === filter)) filter = 'all';
+    tabs.forEach((t) => {
+      const on = t.dataset.certFilter === filter;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    items.forEach((item) => {
+      item.classList.toggle('hidden', filter !== 'all' && item.dataset.category !== filter);
+      item.classList.add('visible');
+    });
+    grid.classList.remove('panel-in');
+    void grid.offsetWidth;
+    grid.classList.add('panel-in');
+    if (updateHash) history.replaceState(null, '', filter === 'all' ? location.pathname : '#' + filter);
+  }
+
+  tabs.forEach((tab) => tab.addEventListener('click', () => applyFilter(tab.dataset.certFilter)));
+  if (location.hash) applyFilter(location.hash.slice(1), false);
+
+  // ---------- Viewer ----------
+  const viewer = document.getElementById('certViewer');
+  const img = document.getElementById('cvImg');
+  let list = [];
+  let pos = 0;
+
+  const visibleIndexes = () => items
+    .filter((item) => !item.classList.contains('hidden'))
+    .map((item) => Number(item.querySelector('[data-cert-open]').dataset.certOpen));
+
+  function render(animate) {
+    const c = CERTS[list[pos]];
+    const apply = () => {
+      img.src = c.src;
+      img.alt = c.alt;
+      img.classList.remove('is-swapping');
+    };
+    if (animate) {
+      img.classList.add('is-swapping');
+      setTimeout(apply, 150);
+    } else {
+      apply();
+    }
+
+    const isRec = c.category === 'recognition';
+    const badge = document.getElementById('cvBadge');
+    badge.className = 'project-badge mb-4' + (isRec ? ' project-badge-award' : '');
+    badge.textContent = isRec ? 'Recognition' : 'Attendance';
+    document.getElementById('cvCounter').textContent = `${String(pos + 1).padStart(2, '0')} / ${String(list.length).padStart(2, '0')}`;
+    document.getElementById('cvTitle').textContent = c.title;
+    document.getElementById('cvType').textContent = c.type;
+    document.getElementById('cvDescription').textContent = c.description;
+    document.getElementById('cvIssuer').textContent = c.issuer;
+    document.getElementById('cvDate').textContent = c.date;
+    document.getElementById('cvOpen').href = c.src;
+
+    const single = list.length < 2;
+    viewer.querySelectorAll('[data-viewer-prev], [data-viewer-next]').forEach((b) => b.classList.toggle('hidden', single));
+  }
+
+  function openViewer(index) {
+    list = visibleIndexes();
+    pos = Math.max(0, list.indexOf(index));
+    render(false);
+    viewer.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => viewer.classList.add('is-open')));
+  }
+
+  function closeViewer() {
+    if (viewer.classList.contains('hidden')) return;
+    viewer.classList.remove('is-open');
+    setTimeout(() => {
+      viewer.classList.add('hidden');
+      document.body.style.overflow = '';
+    }, 250);
+  }
+
+  function step(dir) {
+    if (list.length < 2) return;
+    pos = (pos + dir + list.length) % list.length;
+    render(true);
+  }
+
+  document.querySelectorAll('[data-cert-open]').forEach((card) => {
+    card.addEventListener('click', () => openViewer(Number(card.dataset.certOpen)));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openViewer(Number(card.dataset.certOpen));
+      }
+    });
+  });
+
+  viewer.querySelector('[data-viewer-prev]').addEventListener('click', () => step(-1));
+  viewer.querySelector('[data-viewer-next]').addEventListener('click', () => step(1));
+  viewer.querySelector('[data-viewer-close]').addEventListener('click', closeViewer);
+  viewer.addEventListener('click', (e) => { if (e.target.hasAttribute('data-viewer-close-area')) closeViewer(); });
+
+  document.addEventListener('keydown', (e) => {
+    if (viewer.classList.contains('hidden')) return;
+    if (e.key === 'Escape') closeViewer();
+    else if (e.key === 'ArrowLeft') step(-1);
+    else if (e.key === 'ArrowRight') step(1);
+  });
+
+  // Swipe left/right on touch screens.
+  let touchX = null;
+  const stage = document.getElementById('cvStage');
+  stage.addEventListener('touchstart', (e) => { touchX = e.touches[0].clientX; }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
+    if (touchX === null) return;
+    const dx = e.changedTouches[0].clientX - touchX;
+    if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+    touchX = null;
+  });
+</script>
+</body>
+</html>

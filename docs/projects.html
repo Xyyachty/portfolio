@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xyxy's Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Space Grotesk', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background: #030303; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .noise-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      opacity: 0.03;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-size: 256px 256px;
+    }
+
+    .reveal-text {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0% 100%);
+    }
+
+    .reveal-text > span {
+      display: inline-block;
+      transform: translateY(100%);
+      transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-text.revealed > span {
+      transform: translateY(0);
+    }
+
+    .fade-up {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .profile-ring {
+      background: conic-gradient(from 0deg, #ffffff, #3f3f46, #ffffff, #3f3f46, #ffffff);
+    }
+
+    .profile-glow {
+      box-shadow: 0 0 40px rgba(255,255,255,0.06), 0 0 80px rgba(255,255,255,0.03);
+    }
+
+    .project-card .card-image {
+      transition: transform 700ms ease-out;
+    }
+
+    .project-card:hover .card-image {
+      transform: scale(1.05);
+    }
+
+    .project-card .card-overlay {
+      transition: opacity 500ms;
+      pointer-events: none;
+    }
+
+    .project-card:hover .card-overlay {
+      opacity: 0.4 !important;
+    }
+
+
+
+    .nav-link {
+      position: relative;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: -2px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: #ffffff;
+      transition: width 300ms ease;
+    }
+
+    .nav-link:hover::after,
+    .nav-link.active::after {
+      width: 100%;
+    }
+
+    .skill-bar {
+      width: 0%;
+      transition: width 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .skill-bar.animated {
+      width: var(--target-width);
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
+      50% { transform: none; animation-timing-function: cubic-bezier(0,0,0.2,1); }
+    }
+
+    .animate-bounce-custom {
+      animation: bounce 1s infinite;
+    }
+
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: #ffffff !important;
+    }
+
+    .mobile-menu {
+      transform: translateX(100%);
+      transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .mobile-menu.open {
+      transform: translateX(0);
+    }
+
+    .card-skills {
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .contact-item {
+      transition: all 300ms ease;
+    }
+
+    .contact-item:hover {
+      transform: translateX(6px);
+    }
+
+    /* Shared decorative styles (used by home and projects pages) */
+    .hero-grid {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.045) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.045) 1px, transparent 1px);
+      background-size: 72px 72px;
+      -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+      mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+    }
+    .hero-orb { position: absolute; border-radius: 9999px; filter: blur(90px); will-change: transform; }
+    .hero-gradient-text {
+      background: linear-gradient(180deg, #ffffff 35%, #71717a 130%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    @keyframes hero-drift {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(3rem, 2rem) scale(1.1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .hero-orb { animation: none !important; }
+    }
+  </style>
+  <style>
+  .projects-orb-1 {
+    width: 40rem; height: 40rem; top: -12rem; right: -12rem;
+    background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
+    animation: hero-drift 22s ease-in-out infinite;
+  }
+  .projects-orb-2 {
+    width: 34rem; height: 34rem; top: 45%; left: -16rem;
+    background: radial-gradient(circle, rgba(161,161,170,0.10), transparent 70%);
+    animation: hero-drift 26s ease-in-out infinite reverse;
+  }
+
+</style>
+<style>
+  /* Tabs */
+  .year-tab { color: #a1a1aa; transition: color 200ms ease, background-color 200ms ease; white-space: nowrap; }
+  .year-tab:not(.is-active):hover { color: #fff; background-color: rgba(39,39,42,0.6); }
+  .year-tab.is-active { color: #000; background-color: #fff; }
+  .cat-tab {
+    border: 1px solid rgba(39,39,42,0.9); color: #a1a1aa; white-space: nowrap;
+    transition: color 200ms ease, border-color 200ms ease, background-color 200ms ease;
+  }
+  .cat-tab:not(.is-active):hover { color: #fff; border-color: #52525b; }
+  .cat-tab.is-active { color: #fff; border-color: #fff; background-color: rgba(255,255,255,0.06); }
+  .tab-count {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem;
+    font-size: 10px; border: 1px solid currentColor; opacity: 0.6;
+  }
+  .panel-in { animation: panel-in 500ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  @keyframes panel-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+  /* Cards */
+  .project-tile {
+    position: relative;
+    display: flex; flex-direction: column; height: 100%;
+    overflow: hidden;
+    border: 1px solid rgba(39,39,42,0.9);
+    background: rgba(24,24,27,0.35);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1), border-color 300ms ease,
+                background-color 300ms ease, box-shadow 400ms ease;
+  }
+  .project-tile[role="button"] { cursor: pointer; }
+  .project-tile:hover {
+    transform: translateY(-6px);
+    border-color: rgba(161,161,170,0.45);
+    background-color: rgba(24,24,27,0.6);
+    box-shadow: 0 30px 60px -30px rgba(0,0,0,0.9), 0 0 50px -20px rgba(255,255,255,0.08);
+  }
+  .project-tile:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  .project-img { transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .project-tile:hover .project-img { transform: scale(1.06); }
+  .project-inset {
+    filter: drop-shadow(0 18px 30px rgba(0,0,0,0.6));
+    transform: translateY(6%);
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .project-tile:hover .project-inset { transform: translateY(0) rotate(-2deg); }
+  .project-cta { opacity: 0; background: rgba(3,3,3,0.35); transition: opacity 300ms ease; }
+  .project-cta > span { transform: translateY(10px); transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .project-tile:hover .project-cta { opacity: 1; }
+  .project-tile:hover .project-cta > span { transform: none; }
+  .project-badge {
+    display: inline-flex; align-items: center; gap: 0.35rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: #e4e4e7;
+    background: rgba(3,3,3,0.55);
+    border: 1px solid rgba(255,255,255,0.12);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .project-badge-award { color: #fbbf24; border-color: rgba(251,191,36,0.4); }
+  .project-arrow {
+    border: 1px solid rgba(39,39,42,0.9); color: #71717a;
+    transition: transform 400ms cubic-bezier(0.16, 1, 0.3, 1), color 300ms ease, background-color 300ms ease, border-color 300ms ease;
+  }
+  .project-tile:hover .project-arrow { transform: rotate(45deg); color: #030303; background-color: #fff; border-color: #fff; }
+  .tech-chip {
+    padding: 0.3rem 0.65rem;
+    font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #a1a1aa;
+    border: 1px solid rgba(63,63,70,0.7);
+    background: rgba(9,9,11,0.5);
+  }
+
+  /* Windows */
+  .pm-backdrop { opacity: 0; transition: opacity 250ms ease; }
+  .pm-panel { opacity: 0; transform: translateY(24px) scale(0.98); transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1), transform 400ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .is-open .pm-backdrop { opacity: 1; }
+  .is-open .pm-panel { opacity: 1; transform: none; }
+  .pm-close {
+    width: 2.5rem; height: 2.5rem;
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #d4d4d8;
+    background: rgba(3,3,3,0.6);
+    border: 1px solid rgba(255,255,255,0.15);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    transition: color 200ms ease, background-color 200ms ease;
+  }
+  .pm-close:hover { color: #000; background: #fff; }
+  .pm-thumb { border: 1px solid rgba(39,39,42,0.9); opacity: 0.55; transition: opacity 200ms ease, border-color 200ms ease; }
+  .pm-thumb:hover { opacity: 0.9; }
+  .pm-thumb.is-active { opacity: 1; border-color: #fff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .panel-in { animation: none; }
+  }
+</style>
+<style>
+  /* Team */
+  .team-avatar {
+    width: 2rem; height: 2rem; border-radius: 9999px;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.02em; color: #fff;
+    background: hsl(var(--h, 0) 35% 30%);
+    border: 2px solid #0c0c0e;
+  }
+  .team-avatar-more { background: #27272a; color: #a1a1aa; }
+  .team-chip {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 0.9rem 0.6rem 0.6rem;
+    border: 1px solid rgba(39,39,42,0.9);
+    background: rgba(24,24,27,0.5);
+  }
+</style>
+</head>
+<body class="font-sans text-white antialiased no-scrollbar">
+
+  <!-- Noise Overlay -->
+  <div class="noise-bg"></div>
+
+  <!-- Navigation -->
+  <nav id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300">
+    <div class="max-w-screen-xl mx-auto px-6 py-6 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="index.html" class="font-display text-lg font-medium tracking-tight">Xyxy's Portfolio</a>
+
+      <!-- Desktop Nav -->
+      <div class="hidden md:flex items-center gap-8">
+        <a href="index.html" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="home">Home</a>
+        <a href="index.html#about" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="about">About</a>
+        <a href="index.html#skills" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="skills">Skills</a>
+        <a href="projects.html" class="nav-link active text-white text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="projects">Projects</a>
+        <a href="certificates.html" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="certificates">Certificates</a>
+        <a href="index.html#contact" class="nav-link text-zinc-400 text-xs font-normal tracking-[0.1em] uppercase hover:text-white transition-colors duration-150" data-section="contact">Contact</a>
+      </div>
+
+      <!-- Hamburger -->
+      <button id="menuToggle" class="md:hidden w-8 h-8 flex flex-col items-center justify-center gap-1.5">
+        <span id="menuLine1" class="block w-5 h-px bg-white transition-all duration-300"></span>
+        <span id="menuLine2" class="block w-5 h-px bg-white transition-all duration-300"></span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Menu -->
+  <div id="mobileMenu" class="mobile-menu fixed inset-0 z-30 bg-[#030303]/95 backdrop-blur-sm flex flex-col items-center justify-center gap-8">
+    <a href="index.html" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Home</a>
+    <a href="index.html#about" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">About</a>
+    <a href="index.html#skills" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Skills</a>
+    <a href="projects.html" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Projects</a>
+    <a href="certificates.html" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Certificates</a>
+    <a href="index.html#contact" class="mobile-nav-link text-2xl font-display font-medium tracking-tight text-zinc-400 hover:text-white transition-colors">Contact</a>
+  </div>
+
+  <!-- Page Content -->
+    <!-- ==================== PROJECTS ==================== -->
+  <section id="projects" class="relative pt-40 md:pt-48 pb-24 md:pb-32 overflow-clip">
+    <!-- Background -->
+    <div class="absolute inset-0 z-0 pointer-events-none">
+      <div class="hero-grid absolute inset-0 opacity-70"></div>
+      <div class="hero-orb projects-orb-1"></div>
+      <div class="hero-orb projects-orb-2"></div>
+    </div>
+
+    <div class="relative z-10 max-w-screen-xl mx-auto px-6">
+      <!-- Header -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 mb-14 md:mb-16">
+        <div>
+          <div class="fade-up flex items-center gap-4 mb-6">
+            <span class="w-10 h-px bg-gradient-to-r from-zinc-500 to-zinc-800"></span>
+            <span class="text-[10px] font-normal tracking-[0.15em] uppercase text-zinc-500">Projects</span>
+          </div>
+          <h2 class="fade-up font-display text-5xl md:text-7xl lg:text-8xl font-medium leading-[0.95] tracking-tighter">
+            <span class="hero-gradient-text inline-block pb-2">My Projects</span>
+          </h2>
+        </div>
+        <p class="fade-up border-l-2 border-white/80 pl-6 text-zinc-400 font-light text-base md:text-lg leading-relaxed max-w-md">
+          Here are some of the projects I've worked on during my academic journey. Each project showcases my skills in software development, problem-solving, and creativity. From web applications to mobile apps, these projects reflect my dedication to learning and growing as a developer.
+        </p>
+      </div>
+
+      <!-- Year Tabs -->
+      <div class="fade-up mb-10 md:mb-12 overflow-x-auto no-scrollbar">
+        <div class="inline-flex gap-1 p-1 border border-zinc-800 bg-zinc-900/40 backdrop-blur-md" role="tablist">
+                      <button type="button" role="tab" data-year-tab="4th" class="year-tab is-active px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              4th Year
+            </button>
+                      <button type="button" role="tab" data-year-tab="3rd" class="year-tab  px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              3rd Year
+            </button>
+                      <button type="button" role="tab" data-year-tab="2nd" class="year-tab  px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              2nd Year
+            </button>
+                      <button type="button" role="tab" data-year-tab="1st" class="year-tab  px-4 sm:px-6 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+              1st Year
+            </button>
+                  </div>
+      </div>
+
+      <!-- Year Panels -->
+              <div data-year-panel="4th" class="year-panel ">
+
+                      <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+                              <article class="fade-up h-full">
+  <div class="project-tile group"
+     data-project-open="capstone"          role="button" tabindex="0" aria-label="SPC Hotel — Hotel Management System" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="landingpage-hms-capstone.png" alt="SPC Hotel — Hotel Management System" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+              View Project
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">08</span>
+      </div>
+              <div class="absolute top-4 right-4 pointer-events-none">
+          <span class="project-badge">
+            <span class="relative flex h-1.5 w-1.5">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-70"></span>
+              <span class="relative inline-flex h-1.5 w-1.5 rounded-full bg-green-400"></span>
+            </span>
+            Live
+          </span>
+        </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Capstone Project</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">SPC Hotel — Hotel Management System</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">A web-based simulation platform where hospitality students build hotel concepts, manage real operations, and collaborate across departments with faculty guidance.</p>
+
+      
+              <div class="mt-6">
+          <a href="https://hms-9ojw.onrender.com/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 border border-zinc-700 text-white text-xs font-medium tracking-[0.1em] uppercase px-5 py-3 hover:border-white hover:bg-white hover:text-black transition-colors">
+            Visit Live Site
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+          </a>
+        </div>
+      
+      
+          </div>
+  </div>
+</article>
+                              <article class="fade-up h-full">
+  <div class="project-tile group"
+     data-project-open="snapshot"          role="button" tabindex="0" aria-label="Snapshot — Photobooth Booking App" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="ionic deskstop mdoe.png" alt="Snapshot — Photobooth Booking App" loading="lazy" class="project-img w-full h-full object-cover">
+                          
+          <img src="ionic-mobile.png" alt="Snapshot — Photobooth Booking App mobile view" loading="lazy" class="project-inset absolute bottom-0 right-3 sm:right-6 h-[88%] w-auto object-contain pointer-events-none">
+                <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+              View Project
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">09</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Mobile &amp; Desktop App</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Snapshot — Photobooth Booking App</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">A photobooth booking app for mobile and desktop: choose a package, reserve your date, and make your event more fun and memorable.</p>
+
+              <div class="flex flex-wrap gap-2 mt-5">
+                      <span class="tech-chip">Ionic</span>
+                  </div>
+      
+      
+      
+          </div>
+  </div>
+</article>
+                          </div>
+          
+        </div>
+              <div data-year-panel="3rd" class="year-panel hidden">
+
+                      <!-- Category Tabs -->
+            <div class="mb-10 overflow-x-auto no-scrollbar">
+              <div class="inline-flex gap-2" role="tablist">
+                                  <button type="button" role="tab" data-cat-tab="3rd-movies" data-cat-group="3rd" class="cat-tab is-active inline-flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+                    Multimedia
+                    <span class="tab-count">4</span>
+                  </button>
+                                  <button type="button" role="tab" data-cat-tab="3rd-game" data-cat-group="3rd" class="cat-tab  inline-flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+                    Event-driven programming
+                    <span class="tab-count">1</span>
+                  </button>
+                                  <button type="button" role="tab" data-cat-tab="3rd-system" data-cat-group="3rd" class="cat-tab  inline-flex items-center gap-2.5 px-4 py-2.5 text-xs sm:text-sm font-medium tracking-wide">
+                    System
+                    <span class="tab-count">2</span>
+                  </button>
+                              </div>
+            </div>
+
+                          <div data-cat-panel="3rd-movies" data-cat-group="3rd" class="cat-panel ">
+                <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+         data-poster-open="poster1.png" data-poster-alt="The Simbahan"      role="button" tabindex="0" aria-label="The Simbahan" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="poster1.png" alt="The Simbahan" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+              View Poster
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">01</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Poster</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">The Simbahan</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">Movie poster for a short film produced as part of a 3rd year multimedia project.</p>
+
+      
+      
+      
+          </div>
+  </div>
+</article>
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+            >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+              <video class="w-full h-full object-cover bg-black" controls preload="metadata" poster="poster1.png">
+          <source src="simbahan-trailer.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">01</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Trailer</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">The Simbahan</h3>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">Official trailer for a short film produced as part of a 3rd year multimedia project.</p>
+
+      
+      
+      
+          </div>
+  </div>
+</article>
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+         data-poster-open="POSTER-2ND MOVIE-RecoveredFINALLLLLL.png" data-poster-alt="ALMOST YOU"      role="button" tabindex="0" aria-label="ALMOST YOU" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="POSTER-2ND MOVIE-RecoveredFINALLLLLL.png" alt="ALMOST YOU" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>
+              View Poster
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">02</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Poster</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">ALMOST YOU</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">Movie poster for a short film produced as part of a 3rd year multimedia project.</p>
+
+      
+      
+      
+          </div>
+  </div>
+</article>
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+            >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+              <video class="w-full h-full object-cover bg-black" controls preload="metadata" poster="POSTER-2ND MOVIE-RecoveredFINALLLLLL.png">
+          <source src="almost-you-trailer.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">02</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Trailer</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">ALMOST YOU</h3>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">Official trailer for a short film produced as part of a 3rd year multimedia project.</p>
+
+      
+      
+      
+          </div>
+  </div>
+</article>
+                                  </div>
+              </div>
+                          <div data-cat-panel="3rd-game" data-cat-group="3rd" class="cat-panel hidden">
+                <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+            >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="jumpy.png" alt="Jumpy Game" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">03</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Event-driven programming</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Jumpy Game</h3>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">A fun jumping game developed as part of a 3rd year multimedia project.</p>
+
+              <div class="flex flex-wrap gap-2 mt-5">
+                      <span class="tech-chip">Python</span>
+                      <span class="tech-chip">Pygame</span>
+                  </div>
+      
+      
+              <div class="mt-6 flex flex-wrap gap-3 items-center">
+                    <a href="jumpy-game.html" target="_blank" rel="noopener" class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-6 py-3 hover:bg-zinc-200 transition-colors">
+            Play Game
+            <span class="iconify" data-icon="lucide:play" data-width="14"></span>
+          </a>
+                    <a href="jumpy-game-main/JumpyGame.py" download class="inline-flex items-center gap-2 border border-zinc-700 text-white text-xs font-medium tracking-[0.1em] uppercase px-6 py-3 hover:border-zinc-500 transition-colors">
+            Download .py
+            <span class="iconify" data-icon="lucide:download" data-width="14"></span>
+          </a>
+        </div>
+        <p id="gameStatus" class="text-[10px] text-zinc-500 mt-2">Plays in your browser. The .py version needs Python &amp; Pygame.</p>
+      
+          </div>
+  </div>
+</article>
+                                  </div>
+              </div>
+                          <div data-cat-panel="3rd-system" data-cat-group="3rd" class="cat-panel hidden">
+                <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+     data-project-open="baranggay"          role="button" tabindex="0" aria-label="Baranggay System" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="baranggay.png" alt="Baranggay System" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+              View Project
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">04</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Software Development</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Baranggay System</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">A baranggay management system developed as part of a 3rd year software development output.</p>
+
+              <div class="flex flex-wrap gap-2 mt-5">
+                      <span class="tech-chip">Laravel</span>
+                      <span class="tech-chip">MySQL</span>
+                  </div>
+      
+      
+      
+          </div>
+  </div>
+</article>
+                                      <article class="fade-up h-full">
+  <div class="project-tile group"
+     data-project-open="pad"          role="button" tabindex="0" aria-label="PAD System" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="pad.png" alt="PAD System" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+              View More
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">05</span>
+      </div>
+                    <div class="absolute top-4 right-4 pointer-events-none">
+          <span class="project-badge project-badge-award">
+            <span class="iconify" data-icon="lucide:award" data-width="12"></span>
+            Award
+          </span>
+        </div>
+          </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">Software Development</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">PAD System</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">A system project integrated with IoT devices developed as part of a 3rd year software development output.</p>
+
+              <div class="flex flex-wrap gap-2 mt-5">
+                      <span class="tech-chip">Laravel</span>
+                      <span class="tech-chip">MySQL</span>
+                      <span class="tech-chip">IoT</span>
+                  </div>
+      
+      
+      
+          </div>
+  </div>
+</article>
+                                  </div>
+              </div>
+            
+          
+        </div>
+              <div data-year-panel="2nd" class="year-panel hidden">
+
+                      <div class="grid md:grid-cols-2 gap-6 md:gap-8">
+                              <article class="fade-up h-full">
+  <div class="project-tile group"
+     data-project-open="nexy"          role="button" tabindex="0" aria-label="Nexy&#039;s Resto" >
+
+    <!-- Media -->
+    <div class="relative overflow-hidden aspect-video bg-zinc-900">
+                        <img src="Nexy.png" alt="Nexy&#039;s Resto" loading="lazy" class="project-img w-full h-full object-cover">
+                        <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, rgba(3,3,3,0.65), transparent 55%)"></div>
+
+                  <div class="project-cta absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span class="inline-flex items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-5 py-3">
+              <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+              View Project
+            </span>
+          </div>
+              
+      <div class="absolute top-4 left-4 pointer-events-none">
+        <span class="project-badge">07</span>
+      </div>
+                </div>
+
+    <!-- Body -->
+    <div class="flex flex-col flex-1 p-6 md:p-7">
+      <span class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-2">System</span>
+      <div class="flex items-start justify-between gap-4 mb-2">
+        <h3 class="font-display text-xl md:text-2xl font-medium tracking-tight">Nexy&#039;s Resto</h3>
+                  <span class="project-arrow flex-shrink-0 w-9 h-9 flex items-center justify-center">
+            <span class="iconify" data-icon="lucide:arrow-up-right" data-width="16"></span>
+          </span>
+              </div>
+      <p class="text-sm md:text-[15px] text-zinc-400 font-light leading-relaxed">Online restaurant reservation system with table booking, menu ordering, and reservation history.</p>
+
+              <div class="flex flex-wrap gap-2 mt-5">
+                      <span class="tech-chip">Java</span>
+                      <span class="tech-chip">MySQL</span>
+                      <span class="tech-chip">NetBeans</span>
+                  </div>
+      
+      
+      
+          </div>
+  </div>
+</article>
+                          </div>
+          
+        </div>
+              <div data-year-panel="1st" class="year-panel hidden">
+
+                      <div class="flex flex-col items-center justify-center py-24 px-6 text-center border border-dashed border-zinc-800 bg-zinc-900/20">
+              <span class="w-16 h-16 flex items-center justify-center border border-zinc-800 text-zinc-500 mb-5">
+                <span class="iconify" data-icon="lucide:folder-open" data-width="28"></span>
+              </span>
+              <p class="text-zinc-500 text-sm tracking-wide">1st year projects are still being gathered — check back soon.</p>
+            </div>
+
+          
+        </div>
+          </div>
+  </section>
+
+  <!-- ==================== PROJECT DETAILS WINDOW ==================== -->
+  <div id="projectModal" class="fixed inset-0 z-[60] hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="pm-backdrop absolute inset-0 bg-black/80 backdrop-blur-md" data-modal-close></div>
+    <div class="relative z-10 h-full overflow-y-auto no-scrollbar" data-modal-close-area>
+      <div class="min-h-full flex items-center justify-center p-0 sm:p-6" data-modal-close-area>
+        <div class="pm-panel relative max-w-4xl w-full bg-[#09090b] border border-zinc-800 shadow-2xl">
+          <!-- Media -->
+          <div class="relative aspect-video bg-zinc-900 overflow-hidden">
+            <img id="modalImg" src="" alt="" class="w-full h-full object-cover">
+            <div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(to top, #09090b, transparent 45%)"></div>
+            <span id="modalNumber" class="project-badge absolute top-4 left-4"></span>
+            <button type="button" class="pm-close absolute top-4 right-4" data-modal-close aria-label="Close">
+              <span class="iconify" data-icon="lucide:x" data-width="18"></span>
+            </button>
+          </div>
+          <div id="modalGallery" class="hidden px-6 md:px-10 -mt-8 relative z-10">
+            <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Content -->
+          <div class="p-6 md:p-10">
+            <span id="modalType" class="block text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-3"></span>
+            <h3 id="modalTitle" class="font-display text-3xl md:text-5xl font-medium tracking-tighter mb-5"></h3>
+            <p id="modalDescription" class="text-zinc-400 font-light leading-relaxed md:text-lg mb-8"></p>
+
+            <a id="modalLink" href="#" target="_blank" rel="noopener noreferrer" class="hero-btn-primary hidden items-center gap-2 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-6 py-3.5 hover:bg-zinc-200 mb-8">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-500 opacity-60"></span>
+                <span class="relative inline-flex h-2 w-2 rounded-full bg-green-600"></span>
+              </span>
+              Visit Live Site
+              <span class="iconify" data-icon="lucide:arrow-up-right" data-width="14"></span>
+            </a>
+
+            <div id="modalAward" class="hidden mb-8 p-5 border border-amber-400/30 bg-amber-400/5">
+              <div class="flex items-center gap-4">
+                <span class="w-11 h-11 flex-shrink-0 flex items-center justify-center border border-amber-400/40 text-amber-400">
+                  <span class="iconify" data-icon="lucide:award" data-width="22"></span>
+                </span>
+                <div>
+                  <span class="block text-[10px] font-medium tracking-[0.15em] text-amber-400 uppercase mb-0.5">Award</span>
+                  <p id="modalAwardText" class="text-sm text-zinc-200"></p>
+                </div>
+              </div>
+            </div>
+
+            <div id="modalTechWrap" class="mb-8">
+              <h4 class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-3">Built with</h4>
+              <div id="modalTech" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <div id="modalTeamWrap" class="hidden mb-8">
+              <h4 class="text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-3">With my team</h4>
+              <div id="modalTeam" class="grid sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <div id="modalSections" class="space-y-8"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== POSTER WINDOW ==================== -->
+  <div id="posterModal" class="fixed inset-0 z-[70] hidden" role="dialog" aria-modal="true">
+    <div class="pm-backdrop absolute inset-0 bg-black/90 backdrop-blur-md" data-poster-close></div>
+    <div class="relative z-10 h-full flex items-center justify-center p-6" data-poster-close>
+      <button type="button" class="pm-close absolute top-6 right-6" data-poster-close aria-label="Close">
+        <span class="iconify" data-icon="lucide:x" data-width="20"></span>
+      </button>
+      <img id="posterModalImg" src="" alt="" class="pm-panel max-h-[90vh] max-w-full object-contain shadow-2xl">
+    </div>
+  </div>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="border-t border-zinc-800/50 py-12">
+    <div class="max-w-screen-xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <span class="font-display text-sm text-zinc-600">© 2024 Xyxy's Portfolio</span>
+      <div class="flex items-center gap-6">
+        <a href="index.html" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Home</a>
+        <a href="index.html#about" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">About</a>
+        <a href="index.html#skills" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Skills</a>
+        <a href="projects.html" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Projects</a>
+        <a href="certificates.html" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Certificates</a>
+        <a href="index.html#contact" class="text-xs text-zinc-600 hover:text-white transition-colors duration-150">Contact</a>
+      </div>
+      <a href="index.html" class="flex items-center gap-2 text-xs text-zinc-600 hover:text-white transition-colors duration-150 group">
+        Back to top
+        <span class="iconify transition-transform duration-300 group-hover:-translate-y-0.5" data-icon="lucide:arrow-up" data-width="12"></span>
+      </a>
+    </div>
+  </footer>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // --- Mobile Menu ---
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    const menuLine1 = document.getElementById('menuLine1');
+    const menuLine2 = document.getElementById('menuLine2');
+    let menuOpen = false;
+
+    menuToggle.addEventListener('click', () => {
+      menuOpen = !menuOpen;
+      mobileMenu.classList.toggle('open', menuOpen);
+      if (menuOpen) {
+        menuLine1.style.transform = 'rotate(45deg) translateY(3px)';
+        menuLine2.style.transform = 'rotate(-45deg) translateY(-3px)';
+      } else {
+        menuLine1.style.transform = '';
+        menuLine2.style.transform = '';
+      }
+    });
+
+    document.querySelectorAll('.mobile-nav-link').forEach(link => {
+      link.addEventListener('click', () => {
+        menuOpen = false;
+        mobileMenu.classList.remove('open');
+        menuLine1.style.transform = '';
+        menuLine2.style.transform = '';
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && menuOpen) {
+        menuOpen = false;
+        mobileMenu.classList.remove('open');
+        menuLine1.style.transform = '';
+        menuLine2.style.transform = '';
+      }
+    });
+
+    // --- Navbar scroll effect ---
+    const navbar = document.getElementById('navbar');
+
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 100) {
+        navbar.style.background = 'rgba(3,3,3,0.85)';
+        navbar.style.backdropFilter = 'blur(8px)';
+        navbar.style.borderBottom = '1px solid rgba(63,63,70,0.3)';
+      } else {
+        navbar.style.background = 'transparent';
+        navbar.style.backdropFilter = 'none';
+        navbar.style.borderBottom = 'none';
+      }
+    });
+
+    // --- Active nav link on scroll ---
+    const sections = document.querySelectorAll('section[id]');
+    const navLinks = document.querySelectorAll('.nav-link');
+
+    function updateActiveNav() {
+      const scrollY = window.scrollY + 200;
+      let currentSection = 'home';
+
+      sections.forEach(section => {
+        const rect = section.getBoundingClientRect();
+        const top = rect.top + window.scrollY;
+        const height = rect.height;
+        if (scrollY >= top && scrollY < top + height) {
+          currentSection = section.getAttribute('id');
+        }
+      });
+
+      navLinks.forEach(link => {
+        const section = link.getAttribute('data-section');
+        if (section === currentSection) {
+          link.classList.add('active', 'text-white');
+          link.classList.remove('text-zinc-400');
+        } else {
+          link.classList.remove('active', 'text-white');
+          link.classList.add('text-zinc-400');
+        }
+      });
+    }
+
+    window.addEventListener('scroll', updateActiveNav);
+    window.addEventListener('load', updateActiveNav);
+
+    // --- Reveal Text Animation ---
+    function revealTexts() {
+      document.querySelectorAll('.reveal-text').forEach(el => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.85) el.classList.add('revealed');
+      });
+    }
+
+    // --- Fade Up Animation ---
+    function fadeUps() {
+      document.querySelectorAll('.fade-up').forEach(el => {
+        if (el.getBoundingClientRect().top < window.innerHeight * 0.9) el.classList.add('visible');
+      });
+    }
+
+    // --- Skill Bar Animation ---
+    function animateSkillBars() {
+      document.querySelectorAll('.skill-bar').forEach(bar => {
+        if (bar.getBoundingClientRect().top < window.innerHeight * 0.9) bar.classList.add('animated');
+      });
+    }
+
+    window.addEventListener('scroll', () => { revealTexts(); fadeUps(); animateSkillBars(); });
+    window.addEventListener('load', () => {
+      setTimeout(revealTexts, 200);
+      setTimeout(fadeUps, 400);
+      setTimeout(animateSkillBars, 600);
+    });
+  </script>
+
+  <script>
+  const PROJECTS = {"baranggay":{"number":"04","type":"Software Development","title":"Baranggay System","details":"A baranggay management system developed as part of a 3rd year software development output.","image":"baranggay.png","fit":"cover","gallery":[],"tech":["Laravel","MySQL"],"team":[],"award":null,"link":null,"sections":[]},"pad":{"number":"05","type":"Software Development","title":"PAD System","details":"A system project integrated with IoT devices developed as part of a 3rd year software development output. Features smart rice cooker monitoring (KAMOLO) with temperature sensors and LCD display, and smart house automation (BUO) with keypad and fingerprint access control. This project won the Best in IoT Innovation Award at Southern Philippines College during the 2nd Semester of S.Y. 2025-2026, recognizing creativity, successful integration, and innovation in the field of Internet of Things (IoT).","image":"pad.png","fit":"cover","gallery":[],"tech":["Laravel","MySQL","IoT","Arduino"],"team":[],"award":"Best in IoT Innovation Award - Southern Philippines College (S.Y. 2025-2026)","link":null,"sections":[{"heading":"IoT Integration","items":[{"image":"IOT_KAMOLO.jpg","title":"IOT KAMOLO","alt":"IOT KAMOLO - Smart Rice Cooker"},{"image":"IOT_BUO.jpg","title":"IOT BUO","alt":"IOT BUO - Smart House"}]}]},"nexy":{"number":"07","type":"System","title":"Nexy\u0027s Resto","details":"Online restaurant reservation system for Nexy\u0027s Resto featuring table booking with real-time availability, menu browsing with prices, online ordering, reservation history tracking, and customer feedback. Designed to make dining reservations quick and convenient.","image":"Nexy.png","fit":"cover","gallery":[{"src":"Nexy.png","fit":"cover"},{"src":"Nexy 1.png","fit":"cover"},{"src":"Nexy 2 .png","fit":"cover"},{"src":"Nexy 3.png","fit":"cover"},{"src":"Nexy 4.png","fit":"cover"},{"src":"Nexy 5.png","fit":"cover"}],"tech":["Java","MySQL","NetBeans","Swing GUI"],"team":[],"award":null,"link":null,"sections":[]},"capstone":{"number":"08","type":"Capstone Project","title":"SPC Hotel \u2014 Hotel Management System","details":"Hotel Management System: A Web-Based Simulation Platform for Hospitality Students. Built for the College of Hospitality \u0026 Tourism Management, it gives students an interactive space to build hotel concepts, manage real operations, and collaborate across departments with faculty guidance. Students experience real-world hotel workflows and scenarios, apply what they learn through hands-on simulation, and work together in a safe, risk-free environment while building skills for a career in hospitality.","image":"landingpage-hms-capstone.png","fit":"cover","gallery":[],"tech":[],"team":[],"award":null,"link":"https:\/\/hms-9ojw.onrender.com\/","sections":[{"heading":"System Deployment","items":[{"image":"System_Deployment_HMS.jpg","title":"Deployment Day","alt":"System deployment of the SPC Hotel Hotel Management System"}]},{"heading":"User Testing","items":[{"image":"User_Testing.jpg","title":"User Testing 1","alt":"User testing session of the SPC Hotel Hotel Management System"},{"image":"User_Testing1.jpg","title":"User Testing 2","alt":"User testing session of the SPC Hotel faculty dashboard"}]}]},"snapshot":{"number":"09","type":"Mobile \u0026 Desktop App","title":"Snapshot \u2014 Photobooth Booking App","details":"Snapshot is a photobooth booking app built with Ionic that runs on both mobile and desktop and lets customers book a photobooth in seconds. Users choose a package, reserve their event date, track their booking status and downpayment (GCash, bank, or card), and get AI-assisted package suggestions plus a built-in assistant to help along the way.","image":"ionic deskstop mdoe.png","fit":"cover","gallery":[{"src":"ionic deskstop mdoe.png","fit":"cover"},{"src":"ionic-mobile.png","fit":"contain"}],"tech":["Ionic"],"team":[],"award":null,"link":null,"sections":[]}};
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('[data-year-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const year = tab.dataset.yearTab;
+      document.querySelectorAll('[data-year-tab]').forEach((t) => t.classList.toggle('is-active', t === tab));
+      document.querySelectorAll('[data-year-panel]').forEach((panel) => {
+        const show = panel.dataset.yearPanel === year;
+        panel.classList.toggle('hidden', !show);
+        if (show) replayIn(panel);
+      });
+    });
+  });
+
+  document.querySelectorAll('[data-cat-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const group = tab.dataset.catGroup;
+      const target = tab.dataset.catTab;
+      document.querySelectorAll(`[data-cat-tab][data-cat-group="${group}"]`).forEach((t) => t.classList.toggle('is-active', t === tab));
+      document.querySelectorAll(`[data-cat-panel][data-cat-group="${group}"]`).forEach((panel) => {
+        const show = panel.dataset.catPanel === target;
+        panel.classList.toggle('hidden', !show);
+        if (show) replayIn(panel);
+      });
+    });
+  });
+
+  function replayIn(el) {
+    el.classList.remove('panel-in');
+    void el.offsetWidth;
+    el.classList.add('panel-in');
+    el.querySelectorAll('.fade-up').forEach((f) => f.classList.add('visible'));
+  }
+
+  // ---------- Helpers ----------
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function showWindow(win) {
+    win.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => requestAnimationFrame(() => win.classList.add('is-open')));
+  }
+
+  function hideWindow(win) {
+    if (win.classList.contains('hidden')) return;
+    win.classList.remove('is-open');
+    setTimeout(() => {
+      win.classList.add('hidden');
+      if (document.querySelectorAll('#projectModal:not(.hidden), #posterModal:not(.hidden)').length === 0) {
+        document.body.style.overflow = '';
+      }
+    }, 250);
+  }
+
+  // ---------- Project details window ----------
+  const projectModal = document.getElementById('projectModal');
+
+  function openProjectModal(key) {
+    const p = PROJECTS[key];
+    if (!p) return;
+
+    const img = document.getElementById('modalImg');
+    img.src = p.image;
+    img.className = p.fit === 'contain' ? 'w-full h-full object-contain p-6' : 'w-full h-full object-cover';
+    img.alt = p.title;
+    document.getElementById('modalNumber').textContent = `Project ${p.number}`;
+    document.getElementById('modalType').textContent = p.type;
+    document.getElementById('modalTitle').textContent = p.title;
+    document.getElementById('modalDescription').textContent = p.details;
+
+    // Gallery
+    const gallery = document.getElementById('modalGallery');
+    const strip = gallery.firstElementChild;
+    strip.innerHTML = '';
+    gallery.classList.toggle('hidden', p.gallery.length < 2);
+    p.gallery.forEach(({ src, fit }, i) => {
+      const btn = el('button', 'pm-thumb flex-shrink-0 w-24 md:w-28 aspect-video overflow-hidden bg-zinc-900' + (i === 0 ? ' is-active' : ''));
+      btn.type = 'button';
+      const t = el('img', fit === 'contain' ? 'w-full h-full object-contain p-1' : 'w-full h-full object-cover');
+      t.src = src;
+      t.alt = `${p.title} screenshot ${i + 1}`;
+      t.loading = 'lazy';
+      btn.appendChild(t);
+      btn.addEventListener('click', () => {
+        img.src = src;
+        img.className = fit === 'contain' ? 'w-full h-full object-contain p-6' : 'w-full h-full object-cover';
+        strip.querySelectorAll('.pm-thumb').forEach((b) => b.classList.toggle('is-active', b === btn));
+      });
+      strip.appendChild(btn);
+    });
+
+    // Tech
+    const tech = document.getElementById('modalTech');
+    tech.innerHTML = '';
+    p.tech.forEach((t) => tech.appendChild(el('span', 'tech-chip', t)));
+    document.getElementById('modalTechWrap').classList.toggle('hidden', p.tech.length === 0);
+
+    // Team
+    const team = document.getElementById('modalTeam');
+    team.innerHTML = '';
+    p.team.forEach((m) => {
+      const chip = el('div', 'team-chip');
+      const avatar = el('span', 'team-avatar w-10 h-10 text-xs', m.initials);
+      avatar.style.setProperty('--h', m.hue);
+      const info = el('div', 'min-w-0');
+      info.appendChild(el('span', 'block text-sm text-zinc-200 truncate', m.name));
+      if (m.role) info.appendChild(el('span', 'block text-[11px] text-zinc-500 truncate', m.role));
+      chip.append(avatar, info);
+      team.appendChild(chip);
+    });
+    document.getElementById('modalTeamWrap').classList.toggle('hidden', p.team.length === 0);
+
+    // Award
+    document.getElementById('modalAward').classList.toggle('hidden', !p.award);
+    document.getElementById('modalAwardText').textContent = p.award || '';
+
+    // Live site
+    const link = document.getElementById('modalLink');
+    link.classList.toggle('hidden', !p.link);
+    link.classList.toggle('inline-flex', !!p.link);
+    if (p.link) link.href = p.link;
+
+    // Photo sections (IoT devices, deployment, user testing, ...)
+    const sections = document.getElementById('modalSections');
+    sections.innerHTML = '';
+    p.sections.forEach((section) => {
+      const wrap = el('div');
+      wrap.appendChild(el('h4', 'text-[10px] tracking-[0.15em] uppercase text-zinc-500 mb-3', section.heading));
+      const grid = el('div', 'grid gap-4 ' + (section.items.length === 1 ? 'grid-cols-1' : 'grid-cols-2'));
+      section.items.forEach((item) => {
+        const card = el('button', 'group text-left');
+        card.type = 'button';
+        const frame = el('div', 'relative overflow-hidden bg-zinc-800 mb-2 border border-zinc-800 ' + (section.items.length === 1 ? 'aspect-[16/9]' : 'aspect-[4/3]'));
+        const pic = el('img', 'w-full h-full object-cover group-hover:scale-105 transition-transform duration-500');
+        pic.src = item.image;
+        pic.alt = item.alt;
+        pic.loading = 'lazy';
+        const zoom = el('span', 'absolute top-3 right-3 w-8 h-8 flex items-center justify-center bg-black/60 border border-white/15 text-white opacity-0 group-hover:opacity-100 transition-opacity');
+        zoom.innerHTML = '<span class="iconify" data-icon="lucide:maximize-2" data-width="14"></span>';
+        frame.append(pic, zoom);
+        card.append(frame, el('span', 'text-[10px] tracking-[0.12em] uppercase text-zinc-500 group-hover:text-white transition-colors', item.title));
+        card.addEventListener('click', () => openPosterModal(item.image, item.alt));
+        grid.appendChild(card);
+      });
+      wrap.appendChild(grid);
+      sections.appendChild(wrap);
+    });
+
+    projectModal.querySelector('.overflow-y-auto').scrollTop = 0;
+    showWindow(projectModal);
+  }
+
+  function closeProjectModal() { hideWindow(projectModal); }
+
+  projectModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-modal-close]') || e.target.hasAttribute('data-modal-close-area')) closeProjectModal();
+  });
+
+  // ---------- Poster window ----------
+  const posterModal = document.getElementById('posterModal');
+
+  function openPosterModal(src, alt) {
+    const img = document.getElementById('posterModalImg');
+    img.src = src;
+    img.alt = alt;
+    showWindow(posterModal);
+  }
+
+  function closePosterModal() { hideWindow(posterModal); }
+
+  posterModal.addEventListener('click', (e) => {
+    if (e.target.closest('[data-poster-close]') && e.target.id !== 'posterModalImg') closePosterModal();
+  });
+
+  // ---------- Card clicks ----------
+  function activateCard(card) {
+    if (card.dataset.projectOpen) openProjectModal(card.dataset.projectOpen);
+    else if (card.dataset.posterOpen) openPosterModal(card.dataset.posterOpen, card.dataset.posterAlt || '');
+  }
+
+  document.querySelectorAll('[data-project-open], [data-poster-open]').forEach((card) => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('video, a, button')) return;
+      activateCard(card);
+    });
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        activateCard(card);
+      }
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!posterModal.classList.contains('hidden')) closePosterModal();
+    else closeProjectModal();
+  });
+
+  </script>
+</body>
+</html>

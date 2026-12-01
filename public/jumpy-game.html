@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Jumpy Game - SpongeBob Edition</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0a0a1a;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    #gameWrapper {
+      position: relative;
+      width: 650px;
+      height: 700px;
+    }
+
+    canvas {
+      display: block;
+      border-radius: 8px;
+      box-shadow: 0 0 40px rgba(0, 100, 255, 0.3);
+    }
+
+    #mobileControls {
+      display: none;
+      position: absolute;
+      bottom: 10px;
+      left: 0;
+      right: 0;
+      justify-content: space-between;
+      padding: 0 20px;
+      pointer-events: none;
+    }
+
+    .ctrl-btn {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      background: rgba(0, 0, 0, 0.4);
+      color: white;
+      font-size: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: all;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    .ctrl-btn:active {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    #jumpBtn {
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    @media (max-width: 680px) {
+      #gameWrapper {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+      }
+
+      canvas {
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      #mobileControls {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="gameWrapper">
+    <canvas id="gameCanvas" width="650" height="700"></canvas>
+    <div id="mobileControls">
+      <div style="display:flex;gap:10px;pointer-events:all;">
+        <button class="ctrl-btn" id="leftBtn">◀</button>
+        <button class="ctrl-btn" id="rightBtn">▶</button>
+      </div>
+      <button class="ctrl-btn" id="jumpBtn">JUMP</button>
+    </div>
+  </div>
+
+  <script>
+    // ========================
+    // GAME SETTINGS
+    // ========================
+    const SCREEN_WIDTH = 650;
+    const SCREEN_HEIGHT = 700;
+    const PLATFORM_HEIGHT = 40;
+    const SCROLL_THRESH = SCREEN_HEIGHT / 3;
+    const GRAVITY = 0.8;
+    const MAX_PLATFORMS = 50;
+    const FPS = 100;
+    const MOVE_SPEED = 8;
+    const JUMP_STRENGTH = -SCREEN_HEIGHT / 30;
+
+    // ========================
+    // GAME STATE
+    // ========================
+    let scroll = 0;
+    let game_over = false;
+    let game_paused = false;
+    let score = 0;
+    let high_score = 25;
+    let level = 1;
+    let max_level = 5;
+    let last_level_up_score = 0;
+    let moving_platforms_count = 0;
+    let flying_enemies = [];
+    let last_enemy_spawn_time = 0;
+    let lives = 0;
+    let life_items = [];
+    let power_up_items = [];
+    let keys = {};
+    let selectedCharacter = 'spongebob';
+
+    // ========================
+    // CANVAS SETUP
+    // ========================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // ========================
+    // COLORS & DRAWING HELPERS
+    // ========================
+    const COLORS = {
+      spongebob: { body: '#FFEB3B', pants: '#8B4513', shirt: '#FFFFFF', eyes: '#FFFFFF', tie: '#F44336' },
+      patrick: { body: '#FF69B4', pants: '#4CAF50', shirt: '#4CAF50', eyes: '#FFFFFF', tie: '#000000' },
+      squidward: { body: '#4DB6AC', pants: '#795548', shirt: '#9C27B0', eyes: '#FFEB3B', tie: '#000000' }
+    };
+
+    function drawSpongeBob(ctx, x, y, w, h, facingRight, frame) {
+      const c = COLORS.spongebob;
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      if (!facingRight) ctx.scale(-1, 1);
+
+      // Body (yellow rectangle)
+      ctx.fillStyle = c.body;
+      ctx.fillRect(-w / 2, -h / 2, w, h * 0.6);
+
+      // Pants (brown)
+      ctx.fillStyle = c.pants;
+      ctx.fillRect(-w / 2, -h / 2 + h * 0.45, w, h * 0.25);
+
+      // Shirt (white)
+      ctx.fillStyle = c.shirt;
+      ctx.fillRect(-w / 2, -h / 2 + h * 0.4, w, h * 0.12);
+
+      // Tie
+      ctx.fillStyle = c.tie;
+      ctx.beginPath();
+      ctx.moveTo(0, -h / 2 + h * 0.4);
+      ctx.lineTo(-4, -h / 2 + h * 0.55);
+      ctx.lineTo(0, -h / 2 + h * 0.65);
+      ctx.lineTo(4, -h / 2 + h * 0.55);
+      ctx.closePath();
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = c.eyes;
+      ctx.beginPath();
+      ctx.arc(-w * 0.15, -h / 2 + h * 0.15, w * 0.14, 0, Math.PI * 2);
+      ctx.arc(w * 0.15, -h / 2 + h * 0.15, w * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pupils
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(-w * 0.15, -h / 2 + h * 0.16, w * 0.06, 0, Math.PI * 2);
+      ctx.arc(w * 0.15, -h / 2 + h * 0.16, w * 0.06, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Legs (with walk animation)
+      ctx.fillStyle = c.pants;
+      const legOffset = Math.sin(frame * 0.3) * 5;
+      ctx.fillRect(-w * 0.2, -h / 2 + h * 0.7, w * 0.15, h * 0.25 + legOffset);
+      ctx.fillRect(w * 0.05, -h / 2 + h * 0.7, w * 0.15, h * 0.25 - legOffset);
+
+      // Shoes
+      ctx.fillStyle = '#000';
+      ctx.fillRect(-w * 0.22, -h / 2 + h * 0.92 + legOffset, w * 0.2, h * 0.08);
+      ctx.fillRect(w * 0.02, -h / 2 + h * 0.92 - legOffset, w * 0.2, h * 0.08);
+
+      ctx.restore();
+    }
+
+    function drawPatrick(ctx, x, y, w, h, facingRight, frame) {
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      if (!facingRight) ctx.scale(-1, 1);
+
+      // Body (pink star)
+      ctx.fillStyle = '#FF69B4';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.1, w * 0.45, h * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.4, w * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath();
+      ctx.arc(-w * 0.12, -h * 0.45, w * 0.1, 0, Math.PI * 2);
+      ctx.arc(w * 0.12, -h * 0.45, w * 0.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(-w * 0.12, -h * 0.44, w * 0.05, 0, Math.PI * 2);
+      ctx.arc(w * 0.12, -h * 0.44, w * 0.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pants
+      ctx.fillStyle = '#4CAF50';
+      ctx.fillRect(-w * 0.35, h * 0.05, w * 0.7, h * 0.2);
+      // Pants pattern
+      ctx.fillStyle = '#388E3C';
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(-w * 0.25 + i * w * 0.2, h * 0.08, w * 0.08, h * 0.14);
+      }
+
+      // Legs
+      const legOffset = Math.sin(frame * 0.3) * 4;
+      ctx.fillStyle = '#FF69B4';
+      ctx.fillRect(-w * 0.2, h * 0.22, w * 0.15, h * 0.2 + legOffset);
+      ctx.fillRect(w * 0.05, h * 0.22, w * 0.15, h * 0.2 - legOffset);
+
+      ctx.restore();
+    }
+
+    function drawSquidward(ctx, x, y, w, h, facingRight, frame) {
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      if (!facingRight) ctx.scale(-1, 1);
+
+      // Body (teal)
+      ctx.fillStyle = '#4DB6AC';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.05, w * 0.35, h * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Head
+      ctx.fillStyle = '#80CBC4';
+      ctx.beginPath();
+      ctx.arc(0, -h * 0.42, w * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Nose
+      ctx.fillStyle = '#4DB6AC';
+      ctx.beginPath();
+      ctx.ellipse(0, -h * 0.35, w * 0.08, h * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Eyes
+      ctx.fillStyle = '#FFEB3B';
+      ctx.beginPath();
+      ctx.arc(-w * 0.15, -h * 0.48, w * 0.09, 0, Math.PI * 2);
+      ctx.arc(w * 0.15, -h * 0.48, w * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(-w * 0.15, -h * 0.47, w * 0.04, 0, Math.PI * 2);
+      ctx.arc(w * 0.15, -h * 0.47, w * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Shirt
+      ctx.fillStyle = '#9C27B0';
+      ctx.fillRect(-w * 0.3, h * 0.05, w * 0.6, h * 0.2);
+
+      // Legs
+      const legOffset = Math.sin(frame * 0.3) * 4;
+      ctx.fillStyle = '#4DB6AC';
+      ctx.fillRect(-w * 0.18, h * 0.22, w * 0.12, h * 0.22 + legOffset);
+      ctx.fillRect(w * 0.06, h * 0.22, w * 0.12, h * 0.22 - legOffset);
+
+      ctx.restore();
+    }
+
+    function drawCharacter(ctx, charName, x, y, w, h, facingRight, frame) {
+      switch (charName) {
+        case 'patrick': drawPatrick(ctx, x, y, w, h, facingRight, frame); break;
+        case 'squidward': drawSquidward(ctx, x, y, w, h, facingRight, frame); break;
+        default: drawSpongeBob(ctx, x, y, w, h, facingRight, frame); break;
+      }
+    }
+
+    // ========================
+    // DRAW PLATFORMS (Coral style)
+    // ========================
+    function drawPlatform(ctx, x, y, w, h) {
+      // Coral/rock base
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#FF6B6B');
+      grad.addColorStop(0.5, '#C0392B');
+      grad.addColorStop(1, '#8B0000');
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.moveTo(x + 5, y);
+      ctx.lineTo(x + w - 5, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + 5);
+      ctx.lineTo(x + w, y + h - 5);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - 5, y + h);
+      ctx.lineTo(x + 5, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - 5);
+      ctx.lineTo(x, y + 5);
+      ctx.quadraticCurveTo(x, y, x + 5, y);
+      ctx.fill();
+
+      // Coral bumps on top
+      ctx.fillStyle = '#E74C3C';
+      for (let i = 0; i < 4; i++) {
+        const bx = x + 10 + (w - 20) * (i / 3);
+        const bh = 8 + Math.sin(i * 2.1) * 4;
+        ctx.beginPath();
+        ctx.ellipse(bx, y, 12, bh, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Texture lines
+      ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x + 5, y + h * (i / 4));
+        ctx.lineTo(x + w - 5, y + h * (i / 4));
+        ctx.stroke();
+      }
+    }
+
+    function drawMovingPlatform(ctx, x, y, w, h) {
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, '#3498DB');
+      grad.addColorStop(0.5, '#2980B9');
+      grad.addColorStop(1, '#1F618D');
+      ctx.fillStyle = grad;
+
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 6);
+      ctx.fill();
+
+      // Glow effect
+      ctx.strokeStyle = 'rgba(52,152,219,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x - 2, y - 2, w + 4, h + 4, 8);
+      ctx.stroke();
+
+      // Arrow indicators
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '14px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('◀▶', x + w / 2, y + h / 2 + 5);
+    }
+
+    // ========================
+    // DRAW ENEMIES (Jellyfish)
+    // ========================
+    function drawJellyfish(ctx, x, y, w, h, frame) {
+      // Body (dome)
+      ctx.fillStyle = '#E91E63';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h * 0.3, w * 0.45, h * 0.3, 0, Math.PI, 0);
+      ctx.fill();
+
+      // Glow
+      ctx.fillStyle = 'rgba(233,30,99,0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x + w / 2, y + h * 0.3, w * 0.55, h * 0.4, 0, Math.PI, 0);
+      ctx.fill();
+
+      // Tentacles
+      ctx.strokeStyle = '#F48FB1';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        const tx = x + w * 0.25 + (w * 0.5) * (i / 4);
+        ctx.moveTo(tx, y + h * 0.3);
+        const wave = Math.sin(frame * 0.15 + i) * 8;
+        ctx.quadraticCurveTo(tx + wave, y + h * 0.6, tx - wave * 0.5, y + h);
+        ctx.stroke();
+      }
+
+      // Eyes
+      ctx.fillStyle = '#FFF';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.35, y + h * 0.2, w * 0.08, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.65, y + h * 0.2, w * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(x + w * 0.35, y + h * 0.21, w * 0.04, 0, Math.PI * 2);
+      ctx.arc(x + w * 0.65, y + h * 0.21, w * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ========================
+    // DRAW COLLECTIBLES
+    // ========================
+    function drawLifeItem(ctx, x, y, w, h, frame) {
+      // Heart shape
+      const pulse = 1 + Math.sin(frame * 0.1) * 0.1;
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.scale(pulse, pulse);
+
+      ctx.fillStyle = '#FF1744';
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.3);
+      ctx.bezierCurveTo(-w * 0.5, -h * 0.1, -w * 0.5, -h * 0.5, 0, -h * 0.2);
+      ctx.bezierCurveTo(w * 0.5, -h * 0.5, w * 0.5, -h * 0.1, 0, h * 0.3);
+      ctx.fill();
+
+      // Shine
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.beginPath();
+      ctx.ellipse(-w * 0.12, -h * 0.15, w * 0.08, h * 0.06, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawPowerUp(ctx, x, y, w, h, frame) {
+      // Drink bottle
+      const bob = Math.sin(frame * 0.08) * 3;
+      ctx.save();
+      ctx.translate(x + w / 2, y + h / 2 + bob);
+
+      // Bottle
+      ctx.fillStyle = '#00E676';
+      ctx.beginPath();
+      ctx.roundRect(-w * 0.2, -h * 0.3, w * 0.4, h * 0.6, 4);
+      ctx.fill();
+
+      // Cap
+      ctx.fillStyle = '#FFF';
+      ctx.fillRect(-w * 0.1, -h * 0.45, w * 0.2, h * 0.15);
+
+      // Label
+      ctx.fillStyle = '#FFD740';
+      ctx.fillRect(-w * 0.15, -h * 0.1, w * 0.3, h * 0.2);
+
+      // Fizz bubbles
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath();
+      ctx.arc(-w * 0.05, -h * 0.05 + Math.sin(frame * 0.2) * 3, 3, 0, Math.PI * 2);
+      ctx.arc(w * 0.08, h * 0.0 + Math.sin(frame * 0.15 + 1) * 3, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glow
+      ctx.shadowColor = '#00E676';
+      ctx.shadowBlur = 10;
+
+      ctx.restore();
+    }
+
+    // ========================
+    // DRAW BACKGROUND (Underwater)
+    // ========================
+    let bgScrollOffset = 0;
+
+    function drawBackground(ctx, scrollAmt) {
+      bgScrollOffset += scrollAmt * 0.3;
+
+      // Gradient ocean background
+      const grad = ctx.createLinearGradient(0, 0, 0, SCREEN_HEIGHT);
+      grad.addColorStop(0, '#0D47A1');
+      grad.addColorStop(0.3, '#1565C0');
+      grad.addColorStop(0.6, '#1976D2');
+      grad.addColorStop(1, '#0D47A1');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+      // Light rays from surface
+      ctx.save();
+      ctx.globalAlpha = 0.08;
+      ctx.fillStyle = '#FFF';
+      for (let i = 0; i < 5; i++) {
+        const rx = 80 + i * 130;
+        ctx.beginPath();
+        ctx.moveTo(rx - 20, 0);
+        ctx.lineTo(rx + 40, SCREEN_HEIGHT);
+        ctx.lineTo(rx - 40, SCREEN_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Floating bubbles (parallax)
+      ctx.fillStyle = 'rgba(255,255,255,0.1)';
+      const time = Date.now() * 0.001;
+      for (let i = 0; i < 12; i++) {
+        const bx = ((i * 73 + 20) % SCREEN_WIDTH);
+        const by = ((i * 137 + bgScrollOffset * 0.2 + time * 20 * (0.5 + i * 0.1)) % (SCREEN_HEIGHT + 40)) - 20;
+        const br = 4 + (i % 4) * 3;
+        ctx.beginPath();
+        ctx.arc(bx, by, br, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Seaweed at bottom (parallax)
+      ctx.fillStyle = 'rgba(46,125,50,0.3)';
+      for (let i = 0; i < 8; i++) {
+        const sx = i * 90 + 20;
+        const sway = Math.sin(time * 1.5 + i) * 8;
+        ctx.beginPath();
+        ctx.moveTo(sx, SCREEN_HEIGHT);
+        ctx.quadraticCurveTo(sx + sway, SCREEN_HEIGHT - 60, sx + sway * 0.5, SCREEN_HEIGHT - 100 - (i % 3) * 20);
+        ctx.quadraticCurveTo(sx + sway + 10, SCREEN_HEIGHT - 60, sx + 10, SCREEN_HEIGHT);
+        ctx.fill();
+      }
+    }
+
+    // ========================
+    // ENTITIES
+    // ========================
+    class Player {
+      constructor(x, y) {
+        this.width = SCREEN_WIDTH / 13;
+        this.height = SCREEN_HEIGHT / 8;
+        this.x = x - this.width / 2;
+        this.y = y;
+        this.vel_y = 0;
+        this.on_ground = false;
+        this.jumping = false;
+        this.facing_right = true;
+        this.last_platform = null;
+        this.blinking = false;
+        this.damage_timer = 0;
+        this.foot_padding = 10;
+        this.anim_frame = 0;
+      }
+
+      get rect() {
+        return {
+          left: this.x,
+          top: this.y - this.height,
+          right: this.x + this.width,
+          bottom: this.y - this.foot_padding
+        };
+      }
+
+      set_pos(x, y) {
+        this.x = x;
+        this.y = y;
+      }
+
+      take_damage() {
+        lives--;
+        if (lives < 0) {
+          game_over = true;
+          return;
+        }
+        this.blinking = true;
+        this.damage_timer = 0;
+        if (this.last_platform) {
+          this.set_pos(this.last_platform.x + this.last_platform.width / 2 - this.width / 2,
+            this.last_platform.y);
+        }
+        this.vel_y = 0;
+        this.on_ground = true;
+        this.jumping = false;
+      }
+
+      move() {
+        this.anim_frame++;
+        let dx = 0, dy = 0;
+
+        if (!this.blinking) {
+          if (keys['a'] || keys['ArrowLeft']) {
+            dx = -MOVE_SPEED;
+            this.facing_right = false;
+          }
+          if (keys['d'] || keys['ArrowRight']) {
+            dx = MOVE_SPEED;
+            this.facing_right = true;
+          }
+          if (keys[' '] && this.on_ground && !this.jumping) {
+            this.vel_y = JUMP_STRENGTH;
+            this.on_ground = false;
+            this.jumping = true;
+            score += 200;
+            playJumpSound();
+          }
+        }
+
+        if (this.blinking) {
+          this.damage_timer++;
+          if (this.damage_timer > 60) {
+            this.blinking = false;
+            this.damage_timer = 0;
+          }
+        }
+
+        this.vel_y += GRAVITY;
+        dy += this.vel_y;
+
+        if (this.x + dx < 0) dx = -this.x;
+        if (this.x + this.width + dx > SCREEN_WIDTH) dx = SCREEN_WIDTH - (this.x + this.width);
+
+        this.on_ground = false;
+        for (const p of platforms) {
+          if (this.x < p.x + p.width && this.x + this.width > p.x) {
+            const old_bottom = this.y - this.foot_padding;
+            const new_bottom = old_bottom + dy;
+            if (old_bottom <= p.y && new_bottom >= p.y && this.vel_y > 0) {
+              this.y = p.y + this.foot_padding;
+              dy = 0;
+              this.vel_y = 0;
+              this.on_ground = true;
+              this.jumping = false;
+              this.last_platform = p;
+            }
+          }
+        }
+
+        // Collision with flying enemies
+        if (!this.blinking || lives <= 0) {
+          for (let i = flying_enemies.length - 1; i >= 0; i--) {
+            const e = flying_enemies[i];
+            if (rectCollide(this.rect, e.rect)) {
+              this.take_damage();
+              flying_enemies.splice(i, 1);
+              break;
+            }
+          }
+        }
+
+        // Collision with life items
+        for (let i = life_items.length - 1; i >= 0; i--) {
+          if (rectCollide(this.rect, life_items[i].rect)) {
+            lives = Math.min(lives + 1, 3);
+            life_items.splice(i, 1);
+            break;
+          }
+        }
+
+        // Collision with power-ups
+        for (let i = power_up_items.length - 1; i >= 0; i--) {
+          if (rectCollide(this.rect, power_up_items[i].rect)) {
+            this.vel_y = JUMP_STRENGTH * 2;
+            score += 250;
+            power_up_items.splice(i, 1);
+            break;
+          }
+        }
+
+        scroll = 0;
+        if (this.y - this.height <= SCROLL_THRESH) {
+          const target_scroll = SCROLL_THRESH - (this.y - this.height);
+          scroll = target_scroll * 0.8;
+        }
+
+        this.set_pos(this.x + dx, this.y + dy + scroll);
+        return scroll;
+      }
+
+      draw(ctx) {
+        if (this.blinking && this.damage_timer % 10 < 5) return;
+        drawCharacter(ctx, selectedCharacter, this.x, this.y - this.height,
+          this.width, this.height, this.facing_right, this.anim_frame);
+      }
+    }
+
+    class Platform {
+      constructor(x, y, width, moving = false) {
+        this.x = x;
+        this.y = y;
+        this.width = width;
+        this.height = PLATFORM_HEIGHT;
+        this.moving = moving;
+        this.move_counter = Math.floor(Math.random() * 50);
+        this.direction = Math.random() < 0.5 ? -1 : 1;
+        this.speed = 1 + Math.floor(Math.random() * 2);
+      }
+
+      update(scrollAmt) {
+        if (this.moving) {
+          this.move_counter++;
+          this.x += this.direction * this.speed;
+          if (this.move_counter >= 100 || this.x < 0 || this.x + this.width > SCREEN_WIDTH) {
+            this.direction *= -1;
+            this.move_counter = 0;
+          }
+        }
+        this.y += scrollAmt;
+      }
+
+      draw(ctx) {
+        if (this.moving) {
+          drawMovingPlatform(ctx, this.x, this.y, this.width, this.height);
+        } else {
+          drawPlatform(ctx, this.x, this.y, this.width, this.height);
+        }
+      }
+    }
+
+    class FlyingEnemy {
+      constructor(x, y) {
+        this.width = SCREEN_WIDTH / 20;
+        this.height = SCREEN_HEIGHT / 12;
+        this.x = x;
+        this.y = y;
+        this.speed = 80;
+        this.direction = Math.random() < 0.5 ? -1 : 1;
+        this.last_time = performance.now() / 1000;
+        this.anim_frame = 0;
+      }
+
+      get rect() {
+        return { left: this.x, top: this.y, right: this.x + this.width, bottom: this.y + this.height };
+      }
+
+      update(scrollAmt) {
+        const now = performance.now() / 1000;
+        const dt = Math.min(now - this.last_time, 1 / 30);
+        this.last_time = now;
+        this.anim_frame++;
+        this.x += this.direction * this.speed * dt;
+        if (this.x <= 0 || this.x + this.width >= SCREEN_WIDTH) this.direction *= -1;
+        this.y += scrollAmt;
+      }
+
+      draw(ctx) {
+        drawJellyfish(ctx, this.x, this.y, this.width, this.height, this.anim_frame);
+      }
+    }
+
+    class Life {
+      constructor(x, y) {
+        this.width = 30;
+        this.height = 30;
+        this.x = x;
+        this.y = y;
+        this.anim_frame = 0;
+      }
+
+      get rect() {
+        return { left: this.x, top: this.y, right: this.x + this.width, bottom: this.y + this.height };
+      }
+
+      update(scrollAmt) {
+        this.anim_frame++;
+        this.y += scrollAmt;
+      }
+
+      draw(ctx) {
+        drawLifeItem(ctx, this.x, this.y, this.width, this.height, this.anim_frame);
+      }
+    }
+
+    class PowerUp {
+      constructor(x, y) {
+        this.width = 30;
+        this.height = 30;
+        this.x = x;
+        this.y = y;
+        this.anim_frame = 0;
+      }
+
+      get rect() {
+        return { left: this.x, top: this.y, right: this.x + this.width, bottom: this.y + this.height };
+      }
+
+      update(scrollAmt) {
+        this.anim_frame++;
+        this.y += scrollAmt;
+      }
+
+      draw(ctx) {
+        drawPowerUp(ctx, this.x, this.y, this.width, this.height, this.anim_frame);
+      }
+    }
+
+    // ========================
+    // HELPERS
+    // ========================
+    function rectCollide(a, b) {
+      return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    }
+
+    // ========================
+    // SOUND
+    // ========================
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+
+    function playJumpSound() {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 0.15);
+      } catch (e) { }
+    }
+
+    function playCollectSound() {
+      try {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+        osc.start(audioCtx.currentTime);
+        osc.stop(audioCtx.currentTime + 0.2);
+      } catch (e) { }
+    }
+
+    // ========================
+    // GAME OBJECTS
+    // ========================
+    let player;
+    let platforms = [];
+    let player_start_x, player_start_y;
+
+    function initGame() {
+      player_start_x = SCREEN_WIDTH / 2;
+      player_start_y = SCREEN_HEIGHT - SCREEN_HEIGHT / 5;
+      player = new Player(player_start_x, player_start_y);
+      platforms = [new Platform(player_start_x - SCREEN_WIDTH / 10,
+        SCREEN_HEIGHT - SCREEN_HEIGHT / 14,
+        SCREEN_WIDTH / 5)];
+      player.on_ground = true;
+      player.last_platform = platforms[0];
+    }
+
+    function resetGame() {
+      scroll = 0;
+      game_over = false;
+      game_paused = false;
+      score = 0;
+      level = 1;
+      last_level_up_score = 0;
+      moving_platforms_count = 0;
+      last_enemy_spawn_time = 0;
+      lives = 0;
+      life_items = [];
+      power_up_items = [];
+      flying_enemies = [];
+      bgScrollOffset = 0;
+      keys = {};
+
+      initGame();
+    }
+
+    // ========================
+    // SPAWNING
+    // ========================
+    function spawnPlatforms() {
+      if (platforms.length >= MAX_PLATFORMS) return;
+      const highest = platforms.reduce((a, b) => a.y < b.y ? a : b);
+      const base_min = SCREEN_WIDTH / 10;
+      const base_max = SCREEN_WIDTH / 6;
+      const width_reduction = (level - 1) * 10;
+      const p_w = Math.floor(Math.random() * (Math.max(60, base_max - width_reduction) - Math.max(50, base_min - width_reduction))) + Math.max(50, base_min - width_reduction);
+      const p_x = Math.floor(Math.random() * (SCREEN_WIDTH - p_w));
+      const min_gap = SCREEN_HEIGHT / 12 + (level - 1) * 3;
+      const max_gap = SCREEN_HEIGHT / 8 + (level - 1) * 6;
+      const p_y = highest.y - (min_gap + Math.random() * (max_gap - min_gap));
+
+      let moving = false;
+      if (level >= 2) {
+        const moving_chance = Math.min(0.4 + (level - 2) * 0.1, 0.8);
+        moving = Math.random() < moving_chance;
+        if (moving) moving_platforms_count++;
+      }
+
+      platforms.push(new Platform(p_x, p_y, p_w, moving));
+
+      // Spawn life items
+      if (life_items.length < 3 && Math.random() < 0.3) {
+        life_items.push(new Life(p_x + Math.random() * Math.max(0, p_w - 30), p_y - 35));
+      }
+
+      // Spawn power-ups
+      if (power_up_items.length < 2 && Math.random() < 0.2) {
+        power_up_items.push(new PowerUp(p_x + Math.random() * Math.max(0, p_w - 30), p_y - 35));
+      }
+    }
+
+    function spawnFlyingEnemies() {
+      const now = performance.now() / 1000;
+      if (level < 4) return;
+      if (flying_enemies.length >= 2) return;
+      if (now - last_enemy_spawn_time < (5 + Math.random() * 5)) return;
+
+      flying_enemies.push(new FlyingEnemy(
+        Math.random() * (SCREEN_WIDTH - SCREEN_WIDTH / 20),
+        -SCREEN_HEIGHT / 10
+      ));
+      last_enemy_spawn_time = now;
+    }
+
+    function checkLevelUp() {
+      const level_up_threshold = 1;
+      const current_level_target = level * level_up_threshold;
+      if (score >= current_level_target && score > last_level_up_score) {
+        level++;
+        last_level_up_score = score;
+        showLevelUpMessage();
+      }
+    }
+
+    let levelUpTextTimer = 0;
+    function showLevelUpMessage() {
+      levelUpTextTimer = 120; // frames
+    }
+
+    // ========================
+    // UI DRAWING
+    // ========================
+    function drawUI(ctx) {
+      // Score
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 16px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Score: ${score}`, 10, 25);
+
+      // Level
+      ctx.fillText(`Level: ${level}`, 10, 50);
+
+      // Lives (hearts)
+      for (let i = 0; i < 3; i++) {
+        if (i < lives) {
+          drawLifeItem(ctx, 10 + i * 30, 55, 20, 20, 0);
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,0.2)';
+          ctx.beginPath();
+          ctx.arc(20 + i * 30, 65, 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Pause button
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.fillRect(SCREEN_WIDTH - 45, 10, 12, 25);
+      ctx.fillRect(SCREEN_WIDTH - 28, 10, 12, 25);
+
+      // Level up text
+      if (levelUpTextTimer > 0) {
+        levelUpTextTimer--;
+        const alpha = Math.min(1, levelUpTextTimer / 30);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#FFD700';
+        ctx.font = 'bold 36px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText(`LEVEL ${level}!`, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2);
+        ctx.restore();
+      }
+    }
+
+    // ========================
+    // GAME OVER / PAUSE PANELS
+    // ========================
+    let showGameOver = false;
+    let showPauseMenu = false;
+
+    function drawGameOverPanel(ctx) {
+      // Overlay
+      ctx.fillStyle = 'rgba(0,0,0,0.6)';
+      ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+      // Panel
+      const pw = 400, ph = 400;
+      const px = (SCREEN_WIDTH - pw) / 2, py = (SCREEN_HEIGHT - ph) / 2;
+
+      ctx.fillStyle = '#1a1a2e';
+      ctx.strokeStyle = '#4a4a6e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      // Title
+      ctx.fillStyle = '#ff4444';
+      ctx.font = 'bold 36px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('GAME OVER', SCREEN_WIDTH / 2, py + 55);
+
+      // Divider
+      ctx.strokeStyle = '#4a4a6e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px + 40, py + 80);
+      ctx.lineTo(px + pw - 40, py + 80);
+      ctx.stroke();
+
+      // Score
+      ctx.fillStyle = '#888';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('SCORE', SCREEN_WIDTH / 2, py + 115);
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 32px Arial';
+      ctx.fillText(score, SCREEN_WIDTH / 2, py + 155);
+
+      // High Score
+      ctx.fillStyle = '#888';
+      ctx.font = 'bold 14px Arial';
+      ctx.fillText('HIGHEST SCORE', SCREEN_WIDTH / 2, py + 200);
+      ctx.fillStyle = '#FFD700';
+      ctx.font = 'bold 28px Arial';
+      ctx.fillText(high_score, SCREEN_WIDTH / 2, py + 235);
+
+      // Level
+      ctx.fillStyle = '#aaa';
+      ctx.font = '16px Arial';
+      ctx.fillText(`Level Reached: ${level}`, SCREEN_WIDTH / 2, py + 275);
+
+      // Divider
+      ctx.beginPath();
+      ctx.moveTo(px + 40, py + 295);
+      ctx.lineTo(px + pw - 40, py + 295);
+      ctx.stroke();
+
+      // Buttons
+      game_over_buttons = [
+        { label: 'PLAY AGAIN', color: '#4CAF50', hover: '#45a049', y: py + 310, action: 'restart' },
+        { label: 'EXIT', color: '#f44336', hover: '#da190b', y: py + 360, action: 'exit' }
+      ];
+
+      for (const btn of game_over_buttons) {
+        const hovered = game_over_hover === btn.action;
+        ctx.fillStyle = hovered ? btn.hover : btn.color;
+        ctx.beginPath();
+        ctx.roundRect(px + 50, btn.y, pw - 100, 40, 6);
+        ctx.fill();
+
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText(btn.label, SCREEN_WIDTH / 2, btn.y + 26);
+      }
+    }
+
+    let game_over_buttons = [];
+    let game_over_hover = null;
+
+    function drawPausePanel(ctx) {
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+      const pw = 300, ph = 280;
+      const px = (SCREEN_WIDTH - pw) / 2, py = (SCREEN_HEIGHT - ph) / 2;
+
+      ctx.fillStyle = '#2a2a3e';
+      ctx.strokeStyle = '#4a4a6e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(px, py, pw, ph, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'white';
+      ctx.font = 'bold 22px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('PAUSED', SCREEN_WIDTH / 2, py + 40);
+
+      ctx.fillStyle = '#FFD700';
+      ctx.font = '14px Arial';
+      ctx.fillText(`High Score: ${high_score}`, SCREEN_WIDTH / 2, py + 70);
+
+      pause_buttons = [
+        { label: 'Resume', color: '#2196F3', y: py + 95, action: 'resume' },
+        { label: 'Restart', color: '#2196F3', y: py + 145, action: 'restart' },
+        { label: 'Exit', color: '#2196F3', y: py + 195, action: 'exit' }
+      ];
+
+      for (const btn of pause_buttons) {
+        const hovered = pause_hover === btn.action;
+        ctx.fillStyle = hovered ? '#1976D2' : btn.color;
+        ctx.beginPath();
+        ctx.roundRect(px + 30, btn.y, pw - 60, 40, 6);
+        ctx.fill();
+
+        ctx.fillStyle = 'white';
+        ctx.font = 'bold 14px Arial';
+        ctx.fillText(btn.label, SCREEN_WIDTH / 2, btn.y + 26);
+      }
+    }
+
+    let pause_buttons = [];
+    let pause_hover = null;
+
+    // ========================
+    // CHARACTER SELECT SCREEN
+    // ========================
+    let screen = 'select'; // 'select', 'playing', 'gameover'
+    let select_hover = null;
+
+    const characters = [
+      { name: 'spongebob', label: 'SpongeBob', color: '#FFEB3B' },
+      { name: 'patrick', label: 'Patrick', color: '#FF69B4' },
+      { name: 'squidward', label: 'Squidward', color: '#4DB6AC' }
+    ];
+
+    function drawSelectScreen(ctx) {
+      // Background
+      const grad = ctx.createLinearGradient(0, 0, 0, SCREEN_HEIGHT);
+      grad.addColorStop(0, '#0D47A1');
+      grad.addColorStop(1, '#1A237E');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+      // Bubbles
+      const time = Date.now() * 0.001;
+      ctx.fillStyle = 'rgba(255,255,255,0.08)';
+      for (let i = 0; i < 15; i++) {
+        const bx = (i * 67 + 30) % SCREEN_WIDTH;
+        const by = ((i * 113 + time * 30) % (SCREEN_HEIGHT + 40)) - 20;
+        ctx.beginPath();
+        ctx.arc(bx, by, 5 + (i % 4) * 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Title
+      ctx.fillStyle = '#FFD700';
+      ctx.font = 'bold 42px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('JUMPY GAME', SCREEN_WIDTH / 2, 80);
+
+      ctx.fillStyle = '#87CEEB';
+      ctx.font = '18px Arial';
+      ctx.fillText('SpongeBob Edition', SCREEN_WIDTH / 2, 110);
+
+      // Character cards
+      const cardW = 160, cardH = 220;
+      const startX = (SCREEN_WIDTH - (cardW * 3 + 30)) / 2;
+      const cardY = 160;
+
+      select_buttons = [];
+      characters.forEach((char, i) => {
+        const cx = startX + i * (cardW + 15);
+        const hovered = select_hover === char.name;
+
+        // Card background
+        ctx.fillStyle = hovered ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.08)';
+        ctx.strokeStyle = hovered ? char.color : 'rgba(255,255,255,0.2)';
+        ctx.lineWidth = hovered ? 3 : 1;
+        ctx.beginPath();
+        ctx.roundRect(cx, cardY, cardW, cardH, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Character preview
+        drawCharacter(ctx, char.name, cx + 30, cardY + 20, 100, 120, true, 0);
+
+        // Name
+        ctx.fillStyle = hovered ? char.color : 'white';
+        ctx.font = 'bold 16px Arial';
+        ctx.fillText(char.label, cx + cardW / 2, cardY + 180);
+
+        select_buttons.push({ x: cx, y: cardY, w: cardW, h: cardH, name: char.name });
+      });
+
+      // Instructions
+      ctx.fillStyle = 'rgba(255,255,255,0.5)';
+      ctx.font = '14px Arial';
+      ctx.fillText('Click a character to start', SCREEN_WIDTH / 2, 430);
+
+      // Controls info
+      ctx.fillStyle = 'rgba(255,255,255,0.4)';
+      ctx.font = '13px Arial';
+      const controls = [
+        'Controls:',
+        'A / Left Arrow  -  Move Left',
+        'D / Right Arrow  -  Move Right',
+        'Space  -  Jump',
+        'Esc  -  Pause',
+        'R  -  Restart (Game Over)'
+      ];
+      controls.forEach((line, i) => {
+        ctx.fillText(line, SCREEN_WIDTH / 2, 480 + i * 22);
+      });
+    }
+
+    let select_buttons = [];
+
+    // ========================
+    // INPUT HANDLING
+    // ========================
+    document.addEventListener('keydown', (e) => {
+      if (screen === 'select') return;
+
+      const key = e.key;
+
+      if (game_over) {
+        if (key === 'r' || key === 'R') {
+          resetGame();
+          showGameOver = false;
+        }
+        return;
+      }
+
+      if (key === 'Escape') {
+        game_paused = !game_paused;
+        showPauseMenu = game_paused;
+        return;
+      }
+
+      if (!game_paused) {
+        keys[key] = true;
+      }
+    });
+
+    document.addEventListener('keyup', (e) => {
+      keys[e.key] = false;
+    });
+
+    // Mouse click handling
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = SCREEN_WIDTH / rect.width;
+      const scaleY = SCREEN_HEIGHT / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+
+      if (screen === 'select') {
+        for (const btn of select_buttons) {
+          if (mx >= btn.x && mx <= btn.x + btn.w && my >= btn.y && my <= btn.y + btn.h) {
+            selectedCharacter = btn.name;
+            screen = 'playing';
+            resetGame();
+            return;
+          }
+        }
+        return;
+      }
+
+      if (showGameOver) {
+        for (const btn of game_over_buttons) {
+          if (mx >= SCREEN_WIDTH / 2 - 150 && mx <= SCREEN_WIDTH / 2 + 150 &&
+            my >= btn.y && my <= btn.y + 40) {
+            if (btn.action === 'restart') {
+              resetGame();
+              showGameOver = false;
+            } else if (btn.action === 'exit') {
+              screen = 'select';
+              showGameOver = false;
+            }
+            return;
+          }
+        }
+        return;
+      }
+
+      if (showPauseMenu) {
+        for (const btn of pause_buttons) {
+          if (mx >= (SCREEN_WIDTH - 300) / 2 + 30 && mx <= (SCREEN_WIDTH + 300) / 2 - 30 &&
+            my >= btn.y && my <= btn.y + 40) {
+            if (btn.action === 'resume') {
+              game_paused = false;
+              showPauseMenu = false;
+            } else if (btn.action === 'restart') {
+              game_paused = false;
+              showPauseMenu = false;
+              resetGame();
+            } else if (btn.action === 'exit') {
+              screen = 'select';
+              game_paused = false;
+              showPauseMenu = false;
+            }
+            return;
+          }
+        }
+        // Click pause button area
+        if (mx >= SCREEN_WIDTH - 50 && mx <= SCREEN_WIDTH - 10 && my >= 10 && my <= 45) {
+          game_paused = true;
+          showPauseMenu = true;
+        }
+        return;
+      }
+
+      // Pause button
+      if (mx >= SCREEN_WIDTH - 50 && mx <= SCREEN_WIDTH - 10 && my >= 10 && my <= 45) {
+        game_paused = true;
+        showPauseMenu = true;
+      }
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = SCREEN_WIDTH / rect.width;
+      const scaleY = SCREEN_HEIGHT / rect.height;
+      const mx = (e.clientX - rect.left) * scaleX;
+      const my = (e.clientY - rect.top) * scaleY;
+
+      if (screen === 'select') {
+        select_hover = null;
+        for (const btn of select_buttons) {
+          if (mx >= btn.x && mx <= btn.x + btn.w && my >= btn.y && my <= btn.y + btn.h) {
+            select_hover = btn.name;
+            break;
+          }
+        }
+        canvas.style.cursor = select_hover ? 'pointer' : 'default';
+        return;
+      }
+
+      game_over_hover = null;
+      pause_hover = null;
+      canvas.style.cursor = 'default';
+
+      if (showGameOver) {
+        for (const btn of game_over_buttons) {
+          if (mx >= SCREEN_WIDTH / 2 - 150 && mx <= SCREEN_WIDTH / 2 + 150 &&
+            my >= btn.y && my <= btn.y + 40) {
+            game_over_hover = btn.action;
+            canvas.style.cursor = 'pointer';
+            break;
+          }
+        }
+      } else if (showPauseMenu) {
+        for (const btn of pause_buttons) {
+          if (mx >= (SCREEN_WIDTH - 300) / 2 + 30 && mx <= (SCREEN_WIDTH + 300) / 2 - 30 &&
+            my >= btn.y && my <= btn.y + 40) {
+            pause_hover = btn.action;
+            canvas.style.cursor = 'pointer';
+            break;
+          }
+        }
+      } else if (mx >= SCREEN_WIDTH - 50 && mx <= SCREEN_WIDTH - 10 && my >= 10 && my <= 45) {
+        canvas.style.cursor = 'pointer';
+      }
+    });
+
+    // Mobile controls
+    const leftBtn = document.getElementById('leftBtn');
+    const rightBtn = document.getElementById('rightBtn');
+    const jumpBtn = document.getElementById('jumpBtn');
+
+    function addTouchEvents(btn, key) {
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+      btn.addEventListener('touchcancel', (e) => { e.preventDefault(); keys[key] = false; });
+    }
+    addTouchEvents(leftBtn, 'ArrowLeft');
+    addTouchEvents(rightBtn, 'ArrowRight');
+    addTouchEvents(jumpBtn, ' ');
+
+    // ========================
+    // MAIN GAME LOOP
+    // ========================
+    let frame_count = 0;
+
+    function gameLoop() {
+      frame_count++;
+
+      if (screen === 'select') {
+        drawSelectScreen(ctx);
+        requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      if (!game_over && !game_paused) {
+        check_level_up();
+
+        const scrollAmt = player.move();
+
+        // Update platforms
+        for (let i = platforms.length - 1; i >= 0; i--) {
+          platforms[i].update(scrollAmt);
+          if (platforms[i].y > SCREEN_HEIGHT) {
+            platforms.splice(i, 1);
+          }
+        }
+
+        spawnPlatforms();
+        spawnFlyingEnemies();
+
+        // Update enemies
+        for (let i = flying_enemies.length - 1; i >= 0; i--) {
+          flying_enemies[i].update(scrollAmt);
+          if (flying_enemies[i].y > SCREEN_HEIGHT) {
+            flying_enemies.splice(i, 1);
+          }
+        }
+
+        // Update life items
+        for (let i = life_items.length - 1; i >= 0; i--) {
+          life_items[i].update(scrollAmt);
+          if (life_items[i].y > SCREEN_HEIGHT) {
+            life_items.splice(i, 1);
+          }
+        }
+
+        // Update power-ups
+        for (let i = power_up_items.length - 1; i >= 0; i--) {
+          power_up_items[i].update(scrollAmt);
+          if (power_up_items[i].y > SCREEN_HEIGHT) {
+            power_up_items.splice(i, 1);
+          }
+        }
+
+        // Player fell off screen
+        if (player.y - player.height > SCREEN_HEIGHT) {
+          if (lives > 0) {
+            player.take_damage();
+          } else {
+            if (score > high_score) high_score = score;
+            game_over = true;
+            showGameOver = true;
+          }
+        }
+      }
+
+      // Draw everything
+      drawBackground(ctx, game_paused ? 0 : scroll);
+
+      for (const p of platforms) p.draw(ctx);
+      for (const e of flying_enemies) e.draw(ctx);
+      for (const l of life_items) l.draw(ctx);
+      for (const p of power_up_items) p.draw(ctx);
+      player.draw(ctx);
+      drawUI(ctx);
+
+      if (showGameOver) drawGameOverPanel(ctx);
+      if (showPauseMenu) drawPausePanel(ctx);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Start
+    initGame();
+    gameLoop();
+  </script>
+</body>
+
+</html>
