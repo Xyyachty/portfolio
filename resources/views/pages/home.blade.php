@@ -636,7 +636,7 @@
   </section>
 
   <!-- ==================== CV VIEWER ==================== -->
-  @php $cvFile = 'Resume_CV-XYRON.pdf'; @endphp
+  @php $cvFile = 'CV_RESUME_xyronsandigan.pdf'; @endphp
   <dialog id="cv-modal" class="cv-modal" aria-labelledby="cv-title">
     <div class="cv-modal-bg w-full h-full flex items-center justify-center p-0 sm:p-6" data-cv-backdrop>
       <div class="cv-panel w-full h-full sm:h-auto sm:max-h-[92vh] max-w-3xl flex flex-col border border-zinc-800 bg-[#09090b]/95 shadow-2xl">
@@ -652,7 +652,7 @@
             <a href="{{ asset($cvFile) }}" target="_blank" rel="noopener" class="cv-icon-btn" title="Open in new tab" aria-label="Open in new tab">
               <span class="iconify" data-icon="lucide:external-link" data-width="16"></span>
             </a>
-            <a href="{{ asset($cvFile) }}" download="Resume_CV-XYRON.pdf" class="hero-btn-primary inline-flex items-center gap-2 h-10 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-4 sm:px-5 hover:bg-zinc-200">
+            <a href="{{ asset($cvFile) }}" download="CV_RESUME_xyronsandigan.pdf" class="hero-btn-primary inline-flex items-center gap-2 h-10 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-4 sm:px-5 hover:bg-zinc-200">
               <span class="iconify" data-icon="lucide:download" data-width="14"></span>
               <span class="hidden sm:inline">Download</span>
             </a>
