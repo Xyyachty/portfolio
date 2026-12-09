@@ -636,7 +636,7 @@
   </section>
 
   <!-- ==================== CV VIEWER ==================== -->
-  @php $cvFile = 'CV.png'; @endphp
+  @php $cvFile = 'Resume_CV-XYRON.pdf'; @endphp
   <dialog id="cv-modal" class="cv-modal" aria-labelledby="cv-title">
     <div class="cv-modal-bg w-full h-full flex items-center justify-center p-0 sm:p-6" data-cv-backdrop>
       <div class="cv-panel w-full h-full sm:h-auto sm:max-h-[92vh] max-w-3xl flex flex-col border border-zinc-800 bg-[#09090b]/95 shadow-2xl">
@@ -652,7 +652,7 @@
             <a href="{{ asset($cvFile) }}" target="_blank" rel="noopener" class="cv-icon-btn" title="Open in new tab" aria-label="Open in new tab">
               <span class="iconify" data-icon="lucide:external-link" data-width="16"></span>
             </a>
-            <a href="{{ asset($cvFile) }}" download="Xyron-Sandigan-CV.png" class="hero-btn-primary inline-flex items-center gap-2 h-10 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-4 sm:px-5 hover:bg-zinc-200">
+            <a href="{{ asset($cvFile) }}" download="Resume_CV-XYRON.pdf" class="hero-btn-primary inline-flex items-center gap-2 h-10 bg-white text-black text-xs font-medium tracking-[0.1em] uppercase px-4 sm:px-5 hover:bg-zinc-200">
               <span class="iconify" data-icon="lucide:download" data-width="14"></span>
               <span class="hidden sm:inline">Download</span>
             </a>
@@ -664,7 +664,7 @@
 
         <!-- Document -->
         <div class="cv-stage flex-1 overflow-auto p-4 sm:p-8 md:p-10">
-          <img src="{{ asset($cvFile) . '?v=' . filemtime(public_path($cvFile)) }}" alt="Curriculum Vitae of Xyron Sandigan" loading="lazy" class="cv-paper block w-full max-w-[640px] mx-auto bg-white">
+          <iframe src="{{ asset($cvFile) . '?v=' . filemtime(public_path($cvFile)) }}" title="Curriculum Vitae of Xyron Sandigan" class="cv-paper block w-full h-[70vh] max-w-[640px] mx-auto border-0 bg-white"></iframe>
         </div>
       </div>
     </div>
@@ -930,7 +930,7 @@
   } else {
     // Old browsers without <dialog>: open the file directly
     document.querySelectorAll('[data-cv-open]').forEach((btn) =>
-      btn.addEventListener('click', () => window.open('{{ asset('CV.png') }}', '_blank')));
+      btn.addEventListener('click', () => window.open('{{ asset($cvFile) }}', '_blank')));
   }
 
   // Location map (Google Maps Platform — Maps JavaScript API)
